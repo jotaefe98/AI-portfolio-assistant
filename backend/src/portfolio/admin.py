@@ -4,6 +4,7 @@
     python -m portfolio.admin tenant list
     python -m portfolio.admin ingest examples/corpus                 # shared with everyone
     python -m portfolio.admin ingest job-ad.md --tenant "Example Co"  # owned by one tenant
+    python -m portfolio.admin eval-retrieval eval.json --tenant "Example Co"
 
 Connects as the table owner (MIGRATION_DATABASE_URL): this is where tenants and documents
 are written, which the API's role cannot do. Model calls go through the metered gateway,
@@ -12,21 +13,30 @@ so every embedding is priced and logged like any other model call.
 
 import argparse
 import asyncio
+import json
 import sys
 from pathlib import Path
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from portfolio.adapters.outbound.db.chunk_search import PostgresChunkSearch
 from portfolio.adapters.outbound.db.document_writer import PostgresDocumentWriter
 from portfolio.adapters.outbound.db.tables import EMBEDDING_DIMENSIONS
 from portfolio.adapters.outbound.db.tenant_directory import PostgresTenantDirectory
 from portfolio.adapters.outbound.db.usage_log import PostgresUsageLog
+from portfolio.application.evaluate_retrieval import EvaluateRetrieval
 from portfolio.application.ingest import IngestDocument
 from portfolio.application.model_gateway import ModelGateway
+from portfolio.application.retrieve import RetrieveChunks
 from portfolio.config import MigrationSettings, ModelSettings
+from portfolio.domain.evaluation import HIT_AT, EvalCase
 from portfolio.domain.ingestion import InvalidSourceDocument, parse_source
 from portfolio.logs import configure_logging
+
+# The agreed bar for the retrieval eval set: hybrid search finds the right chunk in its top
+# results for at least this share of questions.
+MIN_HIT_RATE = 0.9
 
 # Tenant notes steer answers; they are kept short (the database enforces the same cap).
 MAX_NOTE_CHARS = 1_000
@@ -84,6 +94,51 @@ async def _ingest(engine: AsyncEngine, path: Path, tenant_name: str | None) -> N
         print(f"{result.outcome.value:<9} {result.source} ({result.chunks} chunks, {scope})")
 
 
+def _load_cases(path: Path) -> list[EvalCase]:
+    try:
+        data = json.loads(path.read_text())
+        return [
+            EvalCase(question=c["question"], source=c["source"], contains=c["contains"])
+            for c in data["cases"]
+        ]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        sys.exit(f"Cannot read the eval set {path}: {error}")
+
+
+async def _evaluate(engine: AsyncEngine, path: Path, tenant_name: str, min_hit_rate: float) -> None:
+    """Asks each question as the tenant, and reports how often the right chunk is in the
+    top results for hybrid search and for each search alone. Fails below min_hit_rate."""
+    cases = _load_cases(path)
+    scope = await PostgresTenantDirectory(engine).find_by_name(tenant_name)
+    if scope is None:
+        sys.exit(f"No tenant named {tenant_name!r}")
+    # As the owner, RLS does not apply here: the search's own tenant filter still does.
+    retrieve = RetrieveChunks(_gateway(engine), PostgresChunkSearch(engine))
+    report = await EvaluateRetrieval(retrieve).execute(cases, scope)
+
+    def rank(position: int | None) -> str:
+        return "-" if position is None else f"#{position}"
+
+    print("Rank of the right chunk (- = not found):")
+    print(f"{'hybrid':>6} {'meaning':>7} {'words':>5}  question")
+    for r in report.results:
+        print(
+            f"{rank(r.hybrid):>6} {rank(r.meaning_only):>7} {rank(r.keywords_only):>5}  "
+            f"{r.case.question}"
+        )
+    modes = (
+        ("hybrid", "hybrid"),
+        ("meaning only", "meaning_only"),
+        ("keywords only", "keywords_only"),
+    )
+    for at in (1, HIT_AT):
+        rates = ", ".join(f"{label} {report.hit_rate(mode, at):.0%}" for label, mode in modes)
+        print(f"hit@{at}: {rates}")
+    print(f"Required: hybrid hit@{HIT_AT} of at least {min_hit_rate:.0%}")
+    if report.hit_rate("hybrid") < min_hit_rate:
+        sys.exit(1)
+
+
 async def _run(args: argparse.Namespace, database_url: str) -> None:
     engine = create_async_engine(database_url)
     try:
@@ -101,6 +156,8 @@ async def _run(args: argparse.Namespace, database_url: str) -> None:
                     print(name)
             case "ingest":
                 await _ingest(engine, Path(args.path), args.tenant)
+            case "eval-retrieval":
+                await _evaluate(engine, Path(args.path), args.tenant, args.min_hit_rate)
     finally:
         await engine.dispose()
 
@@ -119,6 +176,11 @@ def main(argv: list[str] | None = None) -> None:
     ingest = actions.add_parser("ingest", help="ingest a Markdown file or a folder of them")
     ingest.add_argument("path")
     ingest.add_argument("--tenant", help="owner tenant's name; omit for shared documents")
+
+    evaluate = actions.add_parser("eval-retrieval", help="measure retrieval on an eval set")
+    evaluate.add_argument("path")
+    evaluate.add_argument("--tenant", required=True, help="ask the questions as this tenant")
+    evaluate.add_argument("--min-hit-rate", type=float, default=MIN_HIT_RATE)
     args = parser.parse_args(argv)
 
     try:

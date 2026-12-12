@@ -11,6 +11,7 @@ from portfolio.domain.model_usage import (
     Embeddings,
     ModelUsage,
 )
+from portfolio.domain.retrieval import RetrievedChunk
 from portfolio.domain.tenancy import TenantScope
 
 
@@ -115,3 +116,22 @@ class FakeDocumentWriter:
         key = (owner.tenant_id if owner else None, document.source)
         self.documents[key] = (document, [chunk for chunk, _ in chunks])
         return uuid4()
+
+
+class FakeChunkSearch:
+    """Returns fixed rankings, and remembers the scopes and limits it was asked for."""
+
+    def __init__(self, by_meaning: list[RetrievedChunk], by_keywords: list[RetrievedChunk]) -> None:
+        self._by_meaning = by_meaning
+        self._by_keywords = by_keywords
+        self.scopes: list[TenantScope] = []
+
+    async def by_meaning(
+        self, scope: TenantScope, embedding: Sequence[float], limit: int
+    ) -> list[RetrievedChunk]:
+        self.scopes.append(scope)
+        return self._by_meaning[:limit]
+
+    async def by_keywords(self, scope: TenantScope, query: str, limit: int) -> list[RetrievedChunk]:
+        self.scopes.append(scope)
+        return self._by_keywords[:limit]

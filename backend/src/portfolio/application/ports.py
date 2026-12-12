@@ -14,6 +14,7 @@ from portfolio.domain.model_usage import (
     Embeddings,
     ModelUsage,
 )
+from portfolio.domain.retrieval import RetrievedChunk
 from portfolio.domain.tenancy import TenantScope
 
 
@@ -112,3 +113,17 @@ class TenantDirectory(Protocol):
     async def find_by_name(self, name: str) -> TenantScope | None: ...
 
     async def list_names(self) -> list[str]: ...
+
+
+class ChunkSearch(Protocol):
+    """Searches the chunks a tenant may see: shared ones plus its own, never another's."""
+
+    async def by_meaning(
+        self, scope: TenantScope, embedding: Sequence[float], limit: int
+    ) -> list[RetrievedChunk]:
+        """Closest chunks to the query embedding (cosine distance), closest first."""
+        ...
+
+    async def by_keywords(self, scope: TenantScope, query: str, limit: int) -> list[RetrievedChunk]:
+        """Full-text matches (English stemming), best first. Empty if no word matches."""
+        ...

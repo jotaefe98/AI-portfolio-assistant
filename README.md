@@ -66,6 +66,12 @@ docker compose run --rm admin ingest /examples/corpus
 docker compose run --rm admin ingest /examples/tenants/example-co --tenant "Example Co"
 ```
 
+Measure retrieval on the example eval set (calls the embedding model once per question):
+
+```bash
+docker compose run --rm admin eval-retrieval /examples/eval/retrieval.json --tenant "Example Co"
+```
+
 Backend checks (needs [uv](https://docs.astral.sh/uv/)), from `backend/`. Integration tests need
 `TEST_DATABASE_URL` and `TEST_MIGRATION_DATABASE_URL` (see `.env.example`) and the compose
 database running. They use their own database, `portfolio_test`, which they may wipe; they

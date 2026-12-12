@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.9
+- **Version:** 1.10
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -63,14 +63,14 @@ The only door to any model, and it always logs cost.
 - **Topics:** LLM gateway, Telemetry.
 - **Done when:** every model call writes a usage row with tokens, latency and USD cost, and unit tests run with a fake model.
 
-### 6. Ingestion — `in progress`
+### 6. Ingestion — `done`
 Turn source documents into searchable chunks. Writing the source content itself is out of
 scope for this plan: Juan provides it; this step only builds the pipeline (tested with fictional documents).
 - Admin CLI command to ingest: chunk, embed (through step 5), store.
 - **Topics:** Retrieval, Data model.
 - **Done when:** a fictional shared document and a fictional tenant's job ad are ingested and visible in the DB.
 
-### 7. Hybrid retrieval — `todo`
+### 7. Hybrid retrieval — `in progress`
 Find the right chunks for a question.
 - Vector search + full-text search, fused with RRF, scoped by tenant.
 - A small eval set (question → expected chunks).
@@ -127,3 +127,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.7** (2026-12-12): step 4 in progress.
 - **1.8** (2026-12-12): step 4 done, step 5 in progress.
 - **1.9** (2026-12-12): step 5 done, step 6 in progress.
+- **1.10** (2026-12-12): step 6 done, step 7 in progress.
