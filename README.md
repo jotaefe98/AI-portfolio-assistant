@@ -68,7 +68,15 @@ docker compose run --rm admin ingest /examples/tenants/example-co --tenant "Exam
 
 Backend checks (needs [uv](https://docs.astral.sh/uv/)), from `backend/`. Integration tests need
 `TEST_DATABASE_URL` and `TEST_MIGRATION_DATABASE_URL` (see `.env.example`) and the compose
-database running:
+database running. They use their own database, `portfolio_test`, which they may wipe; they
+refuse to run against any database whose name does not end in `_test`. A local database
+volume created before `portfolio_test` existed needs it once (or `docker compose down -v`,
+which deletes local data):
+
+```bash
+docker compose exec -T db psql -U postgres -f /docker-entrypoint-initdb.d/02-test-database.sql
+```
+
 
 ```bash
 uv run ruff check . && uv run mypy && uv run pytest
