@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createFakeAssistant } from '../../adapters/fake/assistantFake'
 import { routes } from '../../app/routes'
@@ -45,5 +45,27 @@ describe('the menu', () => {
     const { router } = renderRoutes(routes, '/chats')
     expect(await screen.findByText('What would you like to know?')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
+  })
+})
+
+describe('the desktop sidebar', () => {
+  it('is open by default, closes, reopens, and remembers the choice', async () => {
+    localStorage.clear()
+    renderRoutes(routes, '/')
+    const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' })
+    expect(sidebar).not.toHaveAttribute('inert')
+    expect(within(sidebar).getByRole('button', { name: 'New chat' })).toBeInTheDocument()
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Close sidebar' }))
+    expect(sidebar).toHaveAttribute('inert')
+    expect(localStorage.getItem('jotabot.sidebar')).toBe('closed')
+    cleanup()
+
+    renderRoutes(routes, '/')
+    expect(await screen.findByRole('complementary', { name: 'Sidebar' })).toHaveAttribute('inert')
+    fireEvent.click(screen.getByRole('button', { name: 'Open sidebar' }))
+    expect(screen.getByRole('complementary', { name: 'Sidebar' })).not.toHaveAttribute('inert')
+    expect(screen.queryByRole('button', { name: 'Open sidebar' })).not.toBeInTheDocument()
+    localStorage.clear()
   })
 })

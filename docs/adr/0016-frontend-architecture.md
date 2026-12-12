@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.2
+- **Version:** 1.3
 - **Date:** 2026-12-12
 
 ## Context
@@ -50,15 +50,18 @@ the same idea on the frontend means one mental model for the whole system.
       when it applies.
     - A copy action on answers; a thinking indicator while waiting.
     - A pill composer pinned at the bottom, with the line "Answers come only from the
-      candidate's documents, always with sources."
+      candidate's documents, always with sources." A white light runs once around its
+      border when it gets focus and when a question is sent.
     - Limits and outages show as a banner above the composer.
   - **Settings:** account (name and company, read only), how Jotabot is built (links to
     the public repo), what is stored and why, and log out.
-- **Navigation:** one menu, the same on every screen size. A menu button (three lines) at
-  the top left opens a drawer from the left over the current screen, which blurs behind
-  it. The drawer holds New chat at the top, then every past chat (titled by its first
+- **Navigation:** one menu: New chat at the top, then every past chat (titled by its first
   question, no model call) in a scrolling list, and the account pinned at the bottom,
-  which opens Settings. No bottom bar or rail: the chat keeps the whole screen.
+  which opens Settings. No bottom bar or rail.
+  - On phones, a menu button (three lines) at the top left opens it as a drawer from the
+    left over the current screen, which blurs behind it.
+  - On larger screens it is a sidebar beside the content, open by default. A sidebar
+    button closes it and opens it again; the choice is remembered on that device.
 - **Mobile first.** Styles start from a phone screen and add layout for larger ones.
   On a phone, sources open in a bottom sheet; on a large screen, in a side panel. The
   composer stays pinned above the keyboard and clear of the device's safe areas.
