@@ -1,6 +1,6 @@
 # AI-portfolio-assistant
 
-- **Version:** 1.0
+- **Version:** 1.1
 
 An AI assistant that knows Juan Canales's career and projects. It walks a hiring team
 through that career and explains the stack and the technical decisions behind the
@@ -56,6 +56,9 @@ LiteLLM · PostHog · containers, hosted on Google Cloud and portable to other p
     *Repository hygiene*.
 
 ## Where to find more (read only when relevant)
+
+- `docs/plan.md` is the step-by-step build plan. Check it to know which step is current,
+  and follow its "How to use" rules when starting or finishing a step.
 
 - `docs/adr/` has one file per decision: context, decision, alternatives, consequences. The index is in
   `docs/adr/README.md` (topics are listed there). Read the ADR before touching that area. Write a new ADR

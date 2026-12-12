@@ -1,7 +1,7 @@
 # 0008. Multi-tenancy: one tenant per company, plus a shared corpus
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -21,7 +21,7 @@ value (access control, enterprise security reviews), so the system should show i
   Repositories require it; there is no "unscoped" query method.
 - **Defence in depth:** Postgres Row-Level Security enforces the same read rule inside the
   database, using the tenant set for each request: shared or own tenant for documents, own
-  tenant only for sessions, messages and logs.
+  tenant only for sessions, messages and logs. RLS is on from the first migration.
 - **Lifecycle:** when a hiring process ends, the tenant is archived (users lose access).
   Deleting it removes its users, documents, sessions and messages. Usage logs are kept
   for cost history with the user reference removed.
@@ -38,5 +38,4 @@ value (access control, enterprise security reviews), so the system should show i
   "both tenants see the shared corpus".
 
 ## Open questions
-- Whether to enable RLS from day one or after the first deploy.
 - Whether Juan himself gets an "owner" tenant for testing and demos.
