@@ -1,7 +1,7 @@
 # 0003. PostgreSQL + pgvector as the only datastore
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -23,8 +23,9 @@ Details:
   from models. Row-Level Security policies, functions, triggers and special indexes must be
   explicit and reviewed, and autogeneration does not handle them. Migrations run as a
   separate admin process (look for *Twelve-factor*), as the table owner. A test checks that
-  they go down and up cleanly; a drift test will compare them with the code's table
-  definitions once those exist.
+  they go down and up cleanly. The code keeps its own table definitions for building
+  queries; a drift test fails if they ever disagree with the migrated database. That
+  comparison is a check only, never used to generate migrations.
 
 ## Alternatives considered
 - **A dedicated vector DB (Pinecone, Qdrant, Weaviate).** It would add another service and

@@ -1,7 +1,7 @@
 # 0008. Multi-tenancy: one tenant per company, plus a shared corpus
 
 - **Status:** Proposed
-- **Version:** 1.2
+- **Version:** 1.3
 - **Date:** 2026-12-12
 
 ## Context
@@ -19,6 +19,12 @@ value (access control, enterprise security reviews), so the system should show i
 - **Read rule:** a user sees shared content plus their own tenant's, nothing else.
 - The tenant is resolved from the authenticated user and passed explicitly into use cases.
   Repositories require it; there is no "unscoped" query method.
+- **In the code:** the tenant travels as a `TenantScope` value. Every repository method takes
+  one, and no "all tenants" scope exists, so an unscoped query does not type-check.
+  Repositories filter by tenant in their own queries too, so the rule holds twice: in the
+  code and in the database.
+- **Not found and not yours look the same:** asking for another tenant's document, or
+  starting a session for another tenant's user, answers exactly as if it did not exist.
 - **Defence in depth:** Postgres Row-Level Security enforces the same read rule inside the
   database, using the tenant set for each request: shared or own tenant for documents, own
   tenant only for sessions, messages and logs. RLS is on from the first migration.
@@ -26,7 +32,9 @@ value (access control, enterprise security reviews), so the system should show i
   - Two database roles. The *owner* owns the tables and runs migrations and the admin CLI;
     RLS does not apply to it. The *app* role is the only one the API uses; it cannot bypass RLS.
   - The API sets the tenant per transaction (`app.tenant_id`), read by `app_current_tenant()`.
-    Not set means no tenant: only shared documents are visible (fail closed).
+    Not set means no tenant: only shared documents are visible (fail closed). The setting
+    ends with the transaction, so a pooled connection never carries a tenant into the next
+    request (tested).
   - The app role writes only what a tenant creates (sessions, messages, usage logs), and
     only for its own tenant. Tenants, users and documents are written by the admin CLI.
   - Consistency is enforced by the database too: a chunk always takes its document's
