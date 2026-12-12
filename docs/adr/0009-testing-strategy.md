@@ -1,7 +1,7 @@
 # 0009. Testing strategy by hexagonal layer
 
 - **Status:** Proposed
-- **Version:** 1.3
+- **Version:** 1.4
 - **Date:** 2026-12-12
 
 ## Context
@@ -20,6 +20,7 @@ Target mix: **~70% unit, ~25% integration, ~5% manual end-to-end smoke test.**
   The model adapters are tested with the model library's built-in mock, with no network.
 - **Live:** a few opt-in tests call the real model provider through the whole gateway.
   They cost tokens, so they run only when asked (`RUN_LIVE_MODEL_TESTS=1`), never in CI.
+- **Frontend:** the same idea by layer, with fakes for the API (look for *Frontend architecture*).
 - **E2E smoke:** a manual checklist after each deploy (log in, ask a question, check citations, check the usage row).
 
 ## Alternatives considered

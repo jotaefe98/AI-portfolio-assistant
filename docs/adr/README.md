@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-- **Version:** 1.0
+- **Version:** 1.1
 
 Each file records one decision: why we made it, what we rejected and what it costs us.
 Status is **Proposed** until code proves the decision, then **Accepted**. Never
@@ -35,6 +35,7 @@ named only in *Infrastructure*, model choices only in *LLM gateway*, the entitie
 | 0013 | **Infrastructure** | [Infrastructure and hosting](0013-infrastructure-hosting.md) | Proposed |
 | 0014 | **Data model** | [Core data model](0014-data-model.md) | Proposed |
 | 0015 | **Repository hygiene** | [Public repo that never exposes sensitive data](0015-repository-hygiene.md) | Proposed |
+| 0016 | **Frontend architecture** | [Ports and adapters in React, mobile first](0016-frontend-architecture.md) | Proposed |
 
 New ADR: copy `template.md`, take the next number, give it a topic name, add a row here.
 To find a topic mentioned in another doc, look it up in the Topic column.
