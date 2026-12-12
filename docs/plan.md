@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.3
+- **Version:** 1.4
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -35,7 +35,7 @@ Make the repo safe and conventional before any code lands.
 - **Done when:** a bad commit message and a fake secret are rejected locally, GitHub blocks a
   pushed fake secret, and a direct push to `main` is rejected.
 
-### 2. Walking skeleton — `in progress`
+### 2. Walking skeleton — `done`
 The smallest thing that runs end to end locally, with the final shape.
 - Monorepo layout (`backend/`, `frontend/`, `infra/`); hexagonal folders in the backend.
 - Backend: health endpoint, config from env vars validated at startup.
@@ -121,3 +121,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.1** (2026-12-12): step 1 detailed; its *Done when* no longer depends on CI (step 3).
 - **1.2** (2026-12-12): step 1 done.
 - **1.3** (2026-12-12): step 2 in progress.
+- **1.4** (2026-12-12): step 2 done.

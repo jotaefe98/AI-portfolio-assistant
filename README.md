@@ -23,12 +23,45 @@ Highlights: hexagonal architecture, twelve-factor config, hybrid retrieval (vect
 with Reciprocal Rank Fusion), per-call cost telemetry, and multi-tenancy enforced down to
 Postgres Row-Level Security.
 
+## Repository layout
+
+```
+backend/    API service (Python, FastAPI), hexagonal: domain / application / adapters
+frontend/   web app (React, TypeScript, Vite), served by nginx in its container
+infra/      infrastructure as code (Terraform), from the deploy step onwards
+docs/       build plan and architecture decisions
+```
+
+## Run it locally
+
+Needs Docker. Starts Postgres, the backend and the frontend from the same images used in production:
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:5173>: it shows the backend and the database as ok. The API is on
+<http://localhost:8000> (`/health`, `/health/ready`).
+
 ## Working on it
 
 One-time setup after cloning, to enable the local guardrails (secret scan, commit-message format):
 
 ```bash
 pip install pre-commit && pre-commit install
+```
+
+Backend checks (needs [uv](https://docs.astral.sh/uv/)), from `backend/`. Integration tests need
+`TEST_DATABASE_URL` (see `.env.example`) and the compose database running:
+
+```bash
+uv run ruff check . && uv run mypy && uv run pytest
+```
+
+Frontend checks, from `frontend/`:
+
+```bash
+npm ci && npm run lint && npm run typecheck && npm test
 ```
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope): summary`);

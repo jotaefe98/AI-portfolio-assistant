@@ -38,5 +38,21 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    environment:
+      # The browser calls the backend directly, so this is the address seen from the host.
+      API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   db-data:
