@@ -37,8 +37,8 @@ function Welcome({ onPick }: { onPick: (question: string) => void }) {
           Ask Jotabot about the candidate
         </h1>
         <p className="mt-2 max-w-prose text-sm text-white/85">
-          Career, projects and the decisions behind this assistant. Every answer comes from the
-          candidate&apos;s own documents, with its sources.
+          Answers are based on the candidate&apos;s own documents, projects and LinkedIn, always
+          with their sources.
         </p>
       </Card>
       <section aria-labelledby="suggested" className="flex flex-col gap-3">
