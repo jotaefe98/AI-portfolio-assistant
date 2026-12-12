@@ -1,7 +1,7 @@
 # 0001. Hexagonal architecture (ports & adapters)
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -20,7 +20,17 @@ Structure the backend in three rings:
 - **Adapters:** the implementations of those ports: the HTTP API (inbound), the database,
   the LLM gateway, analytics and email (outbound). They are wired together in one composition root.
 
-Rule: nothing inside domain/application imports a framework or SDK.
+Rule: nothing inside domain/application imports a framework or SDK. A unit test checks
+this on every run: inner layers may import only the standard library and each other.
+
+Folder layout, inside the backend package:
+```
+domain/                 entities and pure rules
+application/            use cases + ports.py (the Protocols)
+adapters/inbound/http/  the HTTP API
+adapters/outbound/db/   Postgres, one module per port it implements
+main.py                 composition root: the only module that knows every adapter
+```
 
 ## Alternatives considered
 - **Layered MVC / a plain web-framework app.** It is faster to start, but the LLM and database details
@@ -34,4 +44,4 @@ Rule: nothing inside domain/application imports a framework or SDK.
 - There is more boilerplate (ports + adapters + wiring). Keep ports small and named by what the domain needs.
 
 ## Open questions
-- Folder layout (`domain/`, `application/`, `adapters/inbound|outbound/`) is to be confirmed at scaffold time.
+- None for now.

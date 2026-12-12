@@ -38,3 +38,11 @@ override.tf.json
 
 # --- OS / editor ---
 .DS_Store
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
