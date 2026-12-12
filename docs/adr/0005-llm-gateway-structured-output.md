@@ -1,7 +1,7 @@
 # 0005. Gemini via LiteLLM, schema-enforced and citation-grounded answers
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -15,6 +15,16 @@ invent facts about a career, and the frontend needs predictable output to render
   `{answer, citations: [{chunk_id, quote}], confidence}`. The schema is enforced with the
   provider's structured-output mode and validated again server-side.
 - Embeddings also go through LiteLLM: a Gemini embedding model at **768 dimensions**.
+- **Models today:** `gemini/gemini-3.1-flash-lite` for chat and `gemini/gemini-embedding-001`
+  for embeddings (documents and queries are encoded with different task types). Exact model
+  names are pinned in config (`CHAT_MODEL`, `EMBEDDING_MODEL`), never a "latest" alias that
+  could change model, behaviour and price without notice.
+- **One door:** providers are adapters behind provider ports, and use cases only ever reach
+  them through the metering gateway (look for *Telemetry*). A model with no entry in the
+  price table is refused when the app starts, because its calls could not be metered.
+- **Free tier for development only:** on the free tier the provider may use prompts and
+  answers to improve its products, so it is used with fictional data only. Real company
+  material requires a paid key (or another provider) before the first real tenant.
 - Every citation must reference a chunk that was actually retrieved; invalid citations fail
   validation. If there is no supporting context, the assistant says so instead of guessing.
 
@@ -27,6 +37,5 @@ invent facts about a career, and the frontend needs predictable output to render
 - We need retry/repair logic when the model returns invalid JSON (count it in telemetry).
 
 ## Open questions
-- Exact embedding model (must support 768-dim output).
 - What to do on validation failure: one repair retry, then a graceful error?
 - Streaming vs full JSON response (structured output makes streaming harder).
