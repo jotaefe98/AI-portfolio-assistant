@@ -1,7 +1,7 @@
 # 0011. Monorepo and git conventions (commits, branches, merges)
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -36,12 +36,14 @@ They live a day or two at most.
 
 **Merging:**
 - Every change reaches `main` through a pull request, even when working alone.
-- PRs are **squash-merged**. The PR title must follow the commit format, so it becomes
-  the single commit on `main`.
-- `main` is protected: no direct pushes, and CI must pass before merging.
+- PRs are **squash-merged** (the only merge method enabled). The PR title must follow the
+  commit format, so it becomes the single commit on `main`. Branches are deleted after merge.
+- `main` is protected by a repository rule: no direct pushes, no force-pushes, no deletion,
+  and CI must pass before merging (required once CI exists, look for *CI/CD*).
 - `main` is always deployable.
 
-**Enforcement:** a commit-msg hook checks the format locally, and CI checks the PR title.
+**Enforcement:** a commit-msg hook (run by the `pre-commit` tool, which already runs the secret
+scan) checks the format locally, and CI checks the PR title.
 
 ## Alternatives considered
 - **Separate frontend and backend repos.** That suits separate teams. Here it would
@@ -57,5 +59,4 @@ They live a day or two at most.
 - Even small changes need a branch + PR, which adds a little overhead.
 
 ## Open questions
-- Which hook tool to use (commitlint + husky/lefthook vs pre-commit).
 - Whether to adopt release-please for version tags now or later.

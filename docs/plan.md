@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -27,10 +27,13 @@ versioning rules in the ADR index), and every change adds a line to the changelo
 
 ### 1. Repository foundations — `todo`
 Make the repo safe and conventional before any code lands.
-- GitHub settings: protected `main`, squash-merge only, secret scanning with push protection.
-- Local hooks: secret scan and commit-message format. A short public `README.md`.
+- Local hooks: secret scan, commit-message format, basic hygiene checks. A short public `README.md`.
+- Scan the full history, then make the repo public (free branch protection needs it).
+- GitHub settings: squash-merge only, a rule on `main` (PRs only, no force-push or deletion),
+  secret scanning with push protection. Required CI checks are added in step 3.
 - **Topics:** Repository hygiene, Git conventions.
-- **Done when:** a PR with a bad commit title or a fake secret is blocked.
+- **Done when:** a bad commit message and a fake secret are rejected locally, GitHub blocks a
+  pushed fake secret, and a direct push to `main` is rejected.
 
 ### 2. Walking skeleton — `todo`
 The smallest thing that runs end to end locally, with the final shape.
@@ -115,3 +118,4 @@ an admin web page · proving portability by deploying to a second cloud.
 
 ## Changelog
 - **1.0** (2026-12-12): first version.
+- **1.1** (2026-12-12): step 1 detailed; its *Done when* no longer depends on CI (step 3).
