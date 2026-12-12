@@ -1,5 +1,7 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { COUNTER_FROM_CHARS, MAX_QUESTION_CHARS, canSend } from '../../domain/conversation'
+import { BorderLight } from '../design/BorderLight'
+import { timeToken } from '../design/timeToken'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
 
@@ -11,9 +13,26 @@ interface ComposerProps {
 /** The question box, pinned at the bottom. Enter sends; Shift+Enter adds a line. */
 export function Composer({ onSend, disabled = false }: ComposerProps) {
   const [text, setText] = useState('')
-  // Each change replays the light that runs once around the border.
+  // While the box waits unfocused, a light runs around its border: first after a short
+  // delay, then now and then; each change of `lap` replays it. Focusing the box stops it
+  // and clears the last lap, so clicking away starts the count again from zero.
   const [lap, setLap] = useState(0)
-  const runLap = () => setLap((n) => n + 1)
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (focused) return
+    const delay = timeToken('--border-light-delay', 5000)
+    const every = timeToken('--border-light-interval', 15000)
+    const next = () => setLap((n) => n + 1)
+    let repeat: ReturnType<typeof setInterval> | undefined
+    const first = setTimeout(() => {
+      next()
+      repeat = setInterval(next, every)
+    }, delay)
+    return () => {
+      clearTimeout(first)
+      clearInterval(repeat)
+    }
+  }, [focused])
   const sendable = canSend(text) && !disabled
 
   const send = (event?: FormEvent) => {
@@ -21,7 +40,6 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
     if (!sendable) return
     onSend(text)
     setText('')
-    runLap()
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -31,7 +49,7 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
   return (
     <form onSubmit={send} className="flex flex-col gap-2">
       <div className="relative flex items-end gap-2 rounded-[1.75rem] bg-ink-900/85 p-2 pl-5 ring-1 ring-line backdrop-blur-xl focus-within:ring-action/60">
-        {lap > 0 && <span key={lap} aria-hidden data-testid="border-lap" className="border-lap" />}
+        {lap > 0 && !focused && <BorderLight key={lap} radius={28} />}
         <label htmlFor="question" className="sr-only">
           Your question
         </label>
@@ -41,7 +59,11 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
-          onFocus={runLap}
+          onFocus={() => {
+            setFocused(true)
+            setLap(0)
+          }}
+          onBlur={() => setFocused(false)}
           enterKeyHint="send"
           placeholder="Ask about the candidate…"
           className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2.5 leading-snug outline-none placeholder:text-fg-subtle"

@@ -116,6 +116,16 @@ model settings and the provider key from `.env`:
 set -a && . ../.env && set +a && RUN_LIVE_MODEL_TESTS=1 uv run pytest -m live
 ```
 
+**Live reload (frontend):** start the dev server, which runs from the source files, then
+open <http://localhost:5174>. Saved changes show at once, with no rebuild:
+
+```bash
+docker compose --profile dev up -d frontend-dev
+```
+
+The plain `docker compose up` keeps serving the built frontend on port 5173, the same image
+that is deployed.
+
 Frontend checks, from `frontend/`:
 
 ```bash

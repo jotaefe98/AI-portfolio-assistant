@@ -55,7 +55,7 @@ export function AppShell() {
           )}
         >
           <div className="flex h-full w-72 flex-col">
-            <div className="flex items-center justify-between px-4 pt-5 pb-2">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-line/40 px-4">
               <Wordmark />
               <button
                 type="button"
