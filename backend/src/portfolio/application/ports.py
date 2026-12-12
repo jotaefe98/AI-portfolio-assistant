@@ -5,6 +5,13 @@ from uuid import UUID
 
 from portfolio.domain.chat import ChatSession
 from portfolio.domain.documents import Document
+from portfolio.domain.model_usage import (
+    ChatCompletion,
+    ChatRequest,
+    EmbeddingPurpose,
+    Embeddings,
+    ModelUsage,
+)
 from portfolio.domain.tenancy import TenantScope
 
 
@@ -41,3 +48,34 @@ class ChatSessionRepository(Protocol):
     async def list_for_user(self, scope: TenantScope, user_id: UUID) -> list[ChatSession]:
         """The user's sessions, newest first. Empty for a user of another tenant."""
         ...
+
+
+class ChatProvider(Protocol):
+    """A chat model behind some provider. Use cases never call it directly: the metered
+    gateway is the only door to it (look for ModelGateway)."""
+
+    @property
+    def model(self) -> str: ...
+
+    async def complete(self, request: ChatRequest) -> ChatCompletion: ...
+
+
+class EmbeddingProvider(Protocol):
+    """An embedding model behind some provider. Only the metered gateway calls it."""
+
+    @property
+    def model(self) -> str: ...
+
+    async def embed(self, texts: tuple[str, ...], purpose: EmbeddingPurpose) -> Embeddings: ...
+
+
+class UsageLog(Protocol):
+    """Where every model call is recorded, with its tokens, latency and cost."""
+
+    async def record(self, usage: ModelUsage) -> None: ...
+
+
+class Clock(Protocol):
+    """A monotonic clock in seconds, injectable so tests control time."""
+
+    def __call__(self) -> float: ...

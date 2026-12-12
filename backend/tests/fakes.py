@@ -1,5 +1,13 @@
 """In-memory fakes of the ports, for unit tests."""
 
+from portfolio.domain.model_usage import (
+    ChatCompletion,
+    ChatRequest,
+    EmbeddingPurpose,
+    Embeddings,
+    ModelUsage,
+)
+
 
 class FakeProbe:
     def __init__(self, name: str, healthy: bool = True, raises: bool = False) -> None:
@@ -11,3 +19,73 @@ class FakeProbe:
         if self._raises:
             raise RuntimeError("boom")
         return self._healthy
+
+
+class FakeChatProvider:
+    """Answers with a fixed text and token counts, or raises."""
+
+    def __init__(
+        self,
+        model: str = "fake-chat",
+        text: str = "ok",
+        prompt_tokens: int = 1_000,
+        completion_tokens: int = 200,
+        raises: Exception | None = None,
+    ) -> None:
+        self.model = model
+        self._completion = ChatCompletion(text, prompt_tokens, completion_tokens)
+        self._raises = raises
+        self.requests: list[ChatRequest] = []
+
+    async def complete(self, request: ChatRequest) -> ChatCompletion:
+        self.requests.append(request)
+        if self._raises:
+            raise self._raises
+        return self._completion
+
+
+class FakeEmbeddingProvider:
+    """Returns one small deterministic vector per text."""
+
+    def __init__(
+        self, model: str = "fake-embedding", dimensions: int = 3, raises: Exception | None = None
+    ) -> None:
+        self.model = model
+        self._dimensions = dimensions
+        self._raises = raises
+        self.purposes: list[EmbeddingPurpose] = []
+
+    async def embed(self, texts: tuple[str, ...], purpose: EmbeddingPurpose) -> Embeddings:
+        self.purposes.append(purpose)
+        if self._raises:
+            raise self._raises
+        vectors = tuple(
+            tuple(float(len(text) + i) for i in range(self._dimensions)) for text in texts
+        )
+        return Embeddings(vectors=vectors, prompt_tokens=sum(len(t.split()) for t in texts))
+
+
+class FakeUsageLog:
+    """Keeps recorded usage in memory, or fails every write."""
+
+    def __init__(self, fails: bool = False) -> None:
+        self.rows: list[ModelUsage] = []
+        self._fails = fails
+
+    async def record(self, usage: ModelUsage) -> None:
+        if self._fails:
+            raise RuntimeError("database down")
+        self.rows.append(usage)
+
+
+class FakeClock:
+    """Each reading moves time forward by a fixed step."""
+
+    def __init__(self, step_seconds: float = 0.25) -> None:
+        self._now = 0.0
+        self._step = step_seconds
+
+    def __call__(self) -> float:
+        current = self._now
+        self._now += self._step
+        return current
