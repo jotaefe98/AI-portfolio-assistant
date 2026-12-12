@@ -13,9 +13,16 @@ const iconButton =
 export function TopBar({ children, className }: { children: ReactNode; className?: string }) {
   const shell = useShell()
   return (
-    <header className={cx('flex items-center gap-2 px-3 pt-safe pb-3 md:px-6 md:pt-5', className)}>
+    // A fixed height, matching the sidebar's header, so the bar never moves when the
+    // sidebar button appears or the title changes.
+    <header
+      className={cx(
+        'flex shrink-0 items-center gap-2 px-3 pt-safe pb-2 md:h-16 md:px-6 md:py-0',
+        className,
+      )}
+    >
       {shell && <ShellButtons shell={shell} />}
-      <div className="flex min-w-0 flex-1 items-center">{children}</div>
+      <div className="flex h-11 min-w-0 flex-1 items-center">{children}</div>
     </header>
   )
 }
