@@ -1,7 +1,7 @@
 # 0004. Custom hybrid retrieval with Reciprocal Rank Fusion
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -14,6 +14,15 @@ ourselves.
 ## Decision
 Build our own retrieval pipeline:
 1. **Ingest:** chunk the source documents, embed them (embedding model: look for *LLM gateway*) and store the text, vector and `tsvector`.
+   - **Source format:** one Markdown file per document, with a small header (`kind`, `title`).
+     Ingested with the admin CLI, as shared content or for one tenant.
+   - **Chunking:** one chunk per section (heading plus text); a section longer than about
+     1,200 characters (~300 tokens) is split at paragraph, then sentence, boundaries. No
+     overlap: sections are self-contained. Each chunk starts with the document title and its
+     heading path, so it makes sense on its own and the embedding carries that context.
+   - **Re-ingesting** a file updates the same document and replaces all its chunks at once.
+     An unchanged file (same content hash) is skipped, so it is not embedded or paid for again.
+   - Documents and queries are embedded with different task types (look for *LLM gateway*).
 2. **Query:** search only the shared corpus plus the asker's own tenant (look for *Multi-tenancy*), and run in parallel (a) cosine-similarity search on pgvector and (b) `tsvector` full-text search (`ts_rank`).
 3. **Fuse** the two ranked lists with Reciprocal Rank Fusion: `score = Σ 1 / (k + rank)`, with k = 60.
 4. Pass the top-N chunks, with their IDs, to the LLM as context for cited answers (look for *LLM gateway*).
@@ -28,5 +37,4 @@ Build our own retrieval pipeline:
 - We own chunking, which affects quality, so it needs an evaluation set.
 
 ## Open questions
-- Chunk size/overlap and source format (Markdown files per project?).
 - A small retrieval eval set (question → expected chunks) to tune k and top-N.
