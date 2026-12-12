@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { COUNTER_FROM_CHARS, MAX_QUESTION_CHARS, canSend } from '../../domain/conversation'
+import { COUNTER_FROM_CHARS, MAX_QUESTION_CHARS, REMEMBERED_MESSAGES, canSend } from '../../domain/conversation'
 import { BorderLight } from '../design/BorderLight'
 import { timeToken } from '../design/timeToken'
 import { cx } from '../design/cx'
@@ -79,6 +79,7 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
       </div>
       <div className="relative px-12 text-center text-xs text-fg-subtle">
         <p>Answers come only from the candidate&apos;s documents, always with sources.</p>
+        <p>Jotabot remembers the last {REMEMBERED_MESSAGES} messages of each chat.</p>
         {text.length >= COUNTER_FROM_CHARS && (
           <p className={cx('absolute top-0 right-3 tabular-nums', text.length > MAX_QUESTION_CHARS && 'text-danger')}>
             {MAX_QUESTION_CHARS - text.length}

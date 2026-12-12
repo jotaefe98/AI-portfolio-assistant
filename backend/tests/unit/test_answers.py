@@ -4,7 +4,13 @@ from uuid import uuid4
 import pytest
 
 from portfolio.domain.answers import Confidence, InvalidAnswer, cannot_answer, parse_answer
-from portfolio.domain.prompting import Audience, Turn, build_messages, repair_messages
+from portfolio.domain.prompting import (
+    Audience,
+    Turn,
+    build_messages,
+    repair_messages,
+    search_text,
+)
 from portfolio.domain.retrieval import RetrievedChunk
 
 SOURCES = [
@@ -173,3 +179,19 @@ def test_a_repair_shows_the_rejected_output_and_the_reason() -> None:
 def test_the_fallback_cites_nothing() -> None:
     fallback = cannot_answer("Sorry.")
     assert not fallback.answered and fallback.citations == ()
+
+
+def test_a_short_follow_up_is_searched_with_the_previous_exchange() -> None:
+    history = [
+        Turn("user", "Tell me about Velada predictions."),
+        Turn("assistant", "Sam built a prediction game. Want to hear about its stack?"),
+    ]
+    text = search_text("yes please", history)
+    assert "Velada predictions" in text and "its stack" in text and text.endswith("yes please")
+
+
+def test_a_full_question_is_searched_on_its_own() -> None:
+    history = [Turn("user", "Tell me about Velada."), Turn("assistant", "A prediction game.")]
+    question = "What did Sam do at the consultancy before the startup?"
+    assert search_text(question, history) == question
+    assert search_text("yes please", []) == "yes please"

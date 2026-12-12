@@ -57,6 +57,9 @@ export function titleFor(question: string, max = 80): string {
   return `${line.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
 }
 
+/** How many earlier messages of a chat the assistant reads. Mirrors HISTORY_TURNS in the backend. */
+export const REMEMBERED_MESSAGES = 20
+
 /** Questions a hiring team often starts with. Picked by hand; not tailored per company yet. */
 export const SUGGESTED_QUESTIONS = [
   'Tell me about the personal projects the candidate has built.',
