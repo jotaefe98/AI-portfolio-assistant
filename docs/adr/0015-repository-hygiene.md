@@ -1,7 +1,7 @@
 # 0015. Repository hygiene: a public repo that never exposes sensitive data
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -33,7 +33,8 @@ of the portfolio.
 1. `.gitignore` covers all the file types above.
 2. A pre-commit hook (gitleaks) blocks commits that contain secrets; smaller hooks block
    private keys and large files.
-3. CI runs the same secret scan on every pull request (look for *CI/CD*).
+3. CI runs the same secret scan on every pull request and every merge to `main`, over the
+   full git history, not only the new commits (look for *CI/CD*).
 4. GitHub secret scanning with push protection is enabled on the repository.
 5. Commits use the GitHub no-reply email, so no personal email appears in the history.
 
@@ -53,4 +54,4 @@ then remove it from the history. Deleting the file alone is not enough.
 - Anything private that Claude Code needs goes in `CLAUDE.local.md`, not `CLAUDE.md`.
 
 ## Open questions
-- Whether to scan the whole history in CI as well as each pull request.
+- None for now.
