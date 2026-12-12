@@ -2,6 +2,11 @@
 
     python -m portfolio.admin tenant create "Example Co" --note "Logistics start-up..."
     python -m portfolio.admin tenant list
+    python -m portfolio.admin tenant note "Example Co" --note "..."
+    python -m portfolio.admin tenant archive "Example Co"            # its users lose access
+    python -m portfolio.admin user add alex@example.test --tenant "Example Co" --name Alex
+    python -m portfolio.admin user note alex@example.test --note "..."
+    python -m portfolio.admin login-link alex@example.test   # prints a link; Juan sends it
     python -m portfolio.admin ingest examples/corpus                 # shared with everyone
     python -m portfolio.admin ingest job-ad.md --tenant "Example Co"  # owned by one tenant
     python -m portfolio.admin eval-retrieval eval.json --tenant "Example Co"
@@ -14,17 +19,22 @@ so every embedding is priced and logged like any other model call.
 import argparse
 import asyncio
 import json
+import os
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from uuid import UUID
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from portfolio.adapters.outbound.db.access_admin import PostgresAccessAdmin
 from portfolio.adapters.outbound.db.chunk_search import PostgresChunkSearch
 from portfolio.adapters.outbound.db.document_writer import PostgresDocumentWriter
 from portfolio.adapters.outbound.db.tables import EMBEDDING_DIMENSIONS
 from portfolio.adapters.outbound.db.tenant_directory import PostgresTenantDirectory
 from portfolio.adapters.outbound.db.usage_log import PostgresUsageLog
+from portfolio.application.access import IssueLoginLink, UnknownUser
 from portfolio.application.evaluate_retrieval import EvaluateRetrieval
 from portfolio.application.ingest import IngestDocument
 from portfolio.application.model_gateway import ModelGateway
@@ -32,14 +42,25 @@ from portfolio.application.retrieve import RetrieveChunks
 from portfolio.config import MigrationSettings, ModelSettings
 from portfolio.domain.evaluation import HIT_AT, EvalCase
 from portfolio.domain.ingestion import InvalidSourceDocument, parse_source
+from portfolio.domain.tenancy import TenantScope
 from portfolio.logs import configure_logging
 
 # The agreed bar for the retrieval eval set: hybrid search finds the right chunk in its top
 # results for at least this share of questions.
 MIN_HIT_RATE = 0.9
 
-# Tenant notes steer answers; they are kept short (the database enforces the same cap).
+# Context notes steer answers; they are kept short (the database enforces the same cap).
 MAX_NOTE_CHARS = 1_000
+
+# Where login links point: the frontend's login page. The token goes in the URL fragment,
+# which browsers never send to a server, so it stays out of access logs.
+DEFAULT_APP_BASE_URL = "http://localhost:5173"
+
+
+def _checked_note(note: str) -> str:
+    if len(note) > MAX_NOTE_CHARS:
+        sys.exit(f"The note is longer than {MAX_NOTE_CHARS} characters")
+    return note
 
 
 def _source_files(path: Path) -> list[tuple[Path, str]]:
@@ -143,17 +164,60 @@ async def _run(args: argparse.Namespace, database_url: str) -> None:
     engine = create_async_engine(database_url)
     try:
         directory = PostgresTenantDirectory(engine)
+        access = PostgresAccessAdmin(engine)
+
+        async def tenant(name: str) -> TenantScope:
+            scope = await directory.find_by_name(name)
+            if scope is None:
+                sys.exit(f"No tenant named {name!r}")
+            return scope
+
+        async def user(email: str) -> UUID:
+            user_id = await access.find_user(email)
+            if user_id is None:
+                sys.exit(f"No user with email {email!r}. Add it first: user add")
+            return user_id
+
         match args.action:
             case "tenant" if args.tenant_action == "create":
-                if len(args.note) > MAX_NOTE_CHARS:
-                    sys.exit(f"The note is longer than {MAX_NOTE_CHARS} characters")
+                note = _checked_note(args.note)
                 if await directory.find_by_name(args.name):
                     sys.exit(f"A tenant named {args.name!r} already exists")
-                scope = await directory.create(args.name, args.note)
+                scope = await directory.create(args.name, note)
                 print(f"created tenant {args.name!r} ({scope.tenant_id})")
+            case "tenant" if args.tenant_action == "note":
+                await access.set_tenant_note(await tenant(args.name), _checked_note(args.note))
+                print(f"updated the note of tenant {args.name!r}")
+            case "tenant" if args.tenant_action == "archive":
+                await access.archive_tenant(await tenant(args.name))
+                print(f"archived tenant {args.name!r}: its users can no longer log in")
             case "tenant":
                 for name in await directory.list_names():
                     print(name)
+            case "user" if args.user_action == "add":
+                if await access.find_user(args.email):
+                    sys.exit(f"A user with email {args.email!r} already exists")
+                expires_at = datetime.now(UTC) + timedelta(days=args.days) if args.days else None
+                await access.add_user(
+                    await tenant(args.tenant),
+                    args.email,
+                    args.name,
+                    _checked_note(args.note),
+                    expires_at,
+                )
+                until = f" until {expires_at:%Y-%m-%d}" if expires_at else ""
+                print(f"added {args.email} to tenant {args.tenant!r}{until}")
+            case "user":
+                await access.set_user_note(await user(args.email), _checked_note(args.note))
+                print(f"updated the note of {args.email}")
+            case "login-link":
+                try:
+                    link = await IssueLoginLink(access).execute(args.email)
+                except UnknownUser:
+                    sys.exit(f"No user with email {args.email!r}. Add it first: user add")
+                base_url = os.environ.get("APP_BASE_URL", DEFAULT_APP_BASE_URL).rstrip("/")
+                print(f"{base_url}/login#token={link.token}")
+                print(f"Works once, until {link.expires_at:%Y-%m-%d %H:%M} UTC. Send it yourself.")
             case "ingest":
                 await _ingest(engine, Path(args.path), args.tenant)
             case "eval-retrieval":
@@ -172,6 +236,26 @@ def main(argv: list[str] | None = None) -> None:
     create.add_argument("name")
     create.add_argument("--note", default="", help="context note that steers answers")
     tenant_actions.add_parser("list")
+    tenant_note = tenant_actions.add_parser("note", help="replace a tenant's context note")
+    tenant_note.add_argument("name")
+    tenant_note.add_argument("--note", required=True)
+    archive = tenant_actions.add_parser("archive", help="end access for a tenant's users")
+    archive.add_argument("name")
+
+    user = actions.add_parser("user", help="add allowed users or set their notes")
+    user_actions = user.add_subparsers(dest="user_action", required=True)
+    add = user_actions.add_parser("add")
+    add.add_argument("email")
+    add.add_argument("--tenant", required=True, help="the company this person belongs to")
+    add.add_argument("--name", required=True, help="how the assistant refers to them")
+    add.add_argument("--note", default="", help="who they are and why they are asking")
+    add.add_argument("--days", type=int, help="access expires after this many days")
+    user_note = user_actions.add_parser("note", help="replace a user's context note")
+    user_note.add_argument("email")
+    user_note.add_argument("--note", required=True)
+
+    login_link = actions.add_parser("login-link", help="create a one-time login link")
+    login_link.add_argument("email")
 
     ingest = actions.add_parser("ingest", help="ingest a Markdown file or a folder of them")
     ingest.add_argument("path")

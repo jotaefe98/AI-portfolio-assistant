@@ -43,6 +43,8 @@ services:
       EMBEDDING_MODEL: gemini/gemini-embedding-001
       # Read from the local .env file (gitignored); never written here.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Where login links point (the frontend's login page).
+      APP_BASE_URL: http://localhost:5173
     volumes:
       - ./examples:/examples:ro
     depends_on:
