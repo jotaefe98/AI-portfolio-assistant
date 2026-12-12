@@ -15,6 +15,7 @@ from portfolio.application.ask import MAX_QUESTION_CHARS, AskQuestion, SessionNo
 from portfolio.application.health import CheckReadiness
 from portfolio.application.ports import AudienceDirectory
 from portfolio.domain.access import SESSION_LIFETIME, InvalidLogin
+from portfolio.domain.limits import LimitReached
 from portfolio.domain.model_usage import ModelCallFailed
 from portfolio.domain.tenancy import Asker, UserNotInTenant
 
@@ -174,7 +175,7 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
 
 
 def _add_ask_route(app: FastAPI, ask: AskQuestion, current_asker: CurrentAsker) -> None:
-    @app.post("/api/ask", responses={401: {}, 404: {}, 503: {}})
+    @app.post("/api/ask", responses={401: {}, 404: {}, 429: {}, 503: {}})
     async def ask_question(
         body: AskRequest, asker: Annotated[Asker, Depends(current_asker)]
     ) -> AskResponse:
@@ -184,6 +185,8 @@ def _add_ask_route(app: FastAPI, ask: AskQuestion, current_asker: CurrentAsker) 
             result = await ask.execute(asker, body.question, body.session_id)
         except UserNotInTenant:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in.") from None
+        except LimitReached as reached:
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, reached.message) from None
         except SessionNotFound:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.") from None
         except ModelCallFailed:

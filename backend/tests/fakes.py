@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from portfolio.domain.chat import ChatSession
@@ -213,3 +214,30 @@ class FakeLoginSessions:
 
     async def end(self, session_hash: str) -> None:
         self.sessions.pop(session_hash, None)
+
+
+class FakeUsageCounter:
+    """Returns fixed counts; records the windows it was asked about."""
+
+    def __init__(
+        self,
+        questions: int = 0,
+        user_spend: Decimal = Decimal(0),
+        tenant_spend: Decimal = Decimal(0),
+        global_spend: Decimal = Decimal(0),
+    ) -> None:
+        self.questions = questions
+        self.user_spend = user_spend
+        self.tenant_spend = tenant_spend
+        self.global_spend = global_spend
+
+    async def questions_since(self, scope: TenantScope, user_id: UUID, since: datetime) -> int:
+        return self.questions
+
+    async def spend_since(
+        self, scope: TenantScope, since: datetime, user_id: UUID | None = None
+    ) -> Decimal:
+        return self.user_spend if user_id else self.tenant_spend
+
+    async def global_spend_since(self, since: datetime) -> Decimal:
+        return self.global_spend

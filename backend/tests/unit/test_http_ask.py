@@ -10,7 +10,12 @@ from portfolio.adapters.inbound.http.app import Access, build_http_app
 from portfolio.application.access import Authenticate, LogIn, LogOut
 from portfolio.application.health import CheckReadiness
 from portfolio.domain.access import hash_token
-from tests.fakes import FakeAudienceDirectory, FakeChatProvider, FakeLoginSessions
+from tests.fakes import (
+    FakeAudienceDirectory,
+    FakeChatProvider,
+    FakeLoginSessions,
+    FakeUsageCounter,
+)
 from tests.unit.test_ask import ASKER, AUDIENCE, CHUNK, GOOD, Harness
 
 
@@ -134,3 +139,11 @@ def test_a_made_up_cookie_is_refused() -> None:
     client = _client(Harness(GOOD), logged_in=False)
     client.cookies.set("portfolio_session", "guess")
     assert client.get("/api/me").status_code == 401
+
+
+def test_a_reached_limit_is_a_429_with_a_clear_message() -> None:
+    harness = Harness(GOOD, usage=FakeUsageCounter(questions=5))
+    response = _client(harness).post("/api/ask", json={"question": "Hi"})
+    assert response.status_code == 429
+    assert "Wait a minute" in response.json()["detail"]
+    assert harness.usage_log.rows == []

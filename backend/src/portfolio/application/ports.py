@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import datetime
+from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
@@ -192,3 +193,21 @@ class AccessAdmin(Protocol):
         ...
 
     async def add_login_link(self, user_id: UUID, link_hash: str, expires_at: datetime) -> None: ...
+
+
+class UsageCounter(Protocol):
+    """Counts what has been used, for rate limits and spend caps."""
+
+    async def questions_since(self, scope: TenantScope, user_id: UUID, since: datetime) -> int:
+        """Questions the user asked since then."""
+        ...
+
+    async def spend_since(
+        self, scope: TenantScope, since: datetime, user_id: UUID | None = None
+    ) -> Decimal:
+        """USD spent on model calls since then, for the tenant, or for one of its users."""
+        ...
+
+    async def global_spend_since(self, since: datetime) -> Decimal:
+        """USD spent since then across every tenant and the admin CLI."""
+        ...

@@ -4,6 +4,7 @@ import logging
 from dataclasses import dataclass
 from uuid import UUID
 
+from portfolio.application.limits import CheckLimits
 from portfolio.application.model_gateway import ModelGateway
 from portfolio.application.ports import AudienceDirectory, ChatHistory, ChatSessionRepository
 from portfolio.application.retrieve import RetrieveChunks
@@ -46,6 +47,7 @@ class AskQuestion:
         audiences: AudienceDirectory,
         sessions: ChatSessionRepository,
         history: ChatHistory,
+        limits: CheckLimits,
     ) -> None:
         self._candidate = candidate
         self._gateway = gateway
@@ -53,6 +55,7 @@ class AskQuestion:
         self._audiences = audiences
         self._sessions = sessions
         self._history = history
+        self._limits = limits
 
     async def execute(
         self, asker: Asker, question: str, session_id: UUID | None = None
@@ -64,6 +67,8 @@ class AskQuestion:
         audience = await self._audiences.get(scope, asker.user_id)
         if audience is None:
             raise UserNotInTenant(str(asker.user_id))
+        # Before anything that costs money: the question's embedding is its first model call.
+        await self._limits.execute(asker)
 
         if session_id is None:
             session = await self._sessions.start(scope, asker.user_id)

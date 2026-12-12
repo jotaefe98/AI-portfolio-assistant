@@ -6,9 +6,11 @@ from uuid import uuid4
 import pytest
 
 from portfolio.application.ask import FALLBACK, AskQuestion, SessionNotFound
+from portfolio.application.limits import CheckLimits
 from portfolio.application.model_gateway import ModelGateway
 from portfolio.application.ports import ChatProvider
 from portfolio.application.retrieve import RetrieveChunks
+from portfolio.domain.limits import Limit, LimitReached, Limits
 from portfolio.domain.model_usage import ModelPrice, PriceTable
 from portfolio.domain.prompting import Audience
 from portfolio.domain.retrieval import RetrievedChunk
@@ -19,6 +21,7 @@ from tests.fakes import (
     FakeChatSessions,
     FakeChunkSearch,
     FakeEmbeddingProvider,
+    FakeUsageCounter,
     FakeUsageLog,
     ScriptedChatProvider,
 )
@@ -55,8 +58,23 @@ LEAKING = json.dumps(
 )
 
 
+LIMITS = Limits(
+    questions_per_minute=5,
+    questions_per_day=50,
+    user_daily_usd=Decimal("0.50"),
+    tenant_daily_usd=Decimal(2),
+    global_daily_usd=Decimal(5),
+    global_monthly_usd=Decimal(30),
+)
+
+
 class Harness:
-    def __init__(self, *replies: str, chat: ChatProvider | None = None) -> None:
+    def __init__(
+        self,
+        *replies: str,
+        chat: ChatProvider | None = None,
+        usage: FakeUsageCounter | None = None,
+    ) -> None:
         self.chat = ScriptedChatProvider(*replies)
         self.usage_log = FakeUsageLog()
         self.sessions = FakeChatSessions()
@@ -65,7 +83,13 @@ class Harness:
         retrieve = RetrieveChunks(gateway, FakeChunkSearch([CHUNK], [CHUNK]))
         audiences = FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE})
         self.ask = AskQuestion(
-            "Sam Example", gateway, retrieve, audiences, self.sessions, self.history
+            "Sam Example",
+            gateway,
+            retrieve,
+            audiences,
+            self.sessions,
+            self.history,
+            CheckLimits(usage or FakeUsageCounter(), LIMITS),
         )
 
 
@@ -148,3 +172,12 @@ async def test_an_unknown_user_is_refused_before_any_model_call() -> None:
 async def test_empty_or_overlong_questions_are_refused(question: str) -> None:
     with pytest.raises(ValueError, match="1 to 1000"):
         await Harness(GOOD).ask.execute(ASKER, question)
+
+
+async def test_a_reached_limit_refuses_the_question_before_any_model_call() -> None:
+    harness = Harness(GOOD, usage=FakeUsageCounter(global_spend=Decimal(5)))
+    with pytest.raises(LimitReached) as reached:
+        await harness.ask.execute(ASKER, "How fast is the API?")
+    assert reached.value.limit is Limit.GLOBAL_DAILY_SPEND
+    assert harness.usage_log.rows == [] and harness.chat.requests == []
+    assert harness.history.turns == {}
