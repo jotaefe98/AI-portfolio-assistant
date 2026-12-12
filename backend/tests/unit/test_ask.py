@@ -7,6 +7,7 @@ import pytest
 
 from portfolio.application.ask import FALLBACK, Asker, AskQuestion, SessionNotFound
 from portfolio.application.model_gateway import ModelGateway
+from portfolio.application.ports import ChatProvider
 from portfolio.application.retrieve import RetrieveChunks
 from portfolio.domain.model_usage import ModelPrice, PriceTable
 from portfolio.domain.prompting import Audience
@@ -55,12 +56,12 @@ LEAKING = json.dumps(
 
 
 class Harness:
-    def __init__(self, *replies: str) -> None:
+    def __init__(self, *replies: str, chat: ChatProvider | None = None) -> None:
         self.chat = ScriptedChatProvider(*replies)
         self.usage_log = FakeUsageLog()
         self.sessions = FakeChatSessions()
         self.history = FakeChatHistory()
-        gateway = ModelGateway(self.chat, FakeEmbeddingProvider(), PRICES, self.usage_log)
+        gateway = ModelGateway(chat or self.chat, FakeEmbeddingProvider(), PRICES, self.usage_log)
         retrieve = RetrieveChunks(gateway, FakeChunkSearch([CHUNK], [CHUNK]))
         audiences = FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE})
         self.ask = AskQuestion(
