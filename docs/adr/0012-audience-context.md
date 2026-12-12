@@ -1,7 +1,7 @@
 # 0012. Audience context: tailoring answers to the company and the person asking
 
 - **Status:** Proposed
-- **Version:** 1.3
+- **Version:** 1.4
 - **Date:** 2026-12-12
 
 ## Context
@@ -39,7 +39,7 @@ reached through retrieval, not pasted into every prompt.
 - **Output check:** an answer that repeats any 6 consecutive words of a note (case and
   punctuation ignored) is rejected like any invalid answer: one repair, then the safe
   fallback. This catches copying; the rules in the prompt cover paraphrase.
-- They **steer, never surface**: the assistant uses them to choose emphasis, depth and tone,
+- They **steer, never surface**: the assistant uses them to choose emphasis, depth, tone and the closing call to action,
   but never quotes, paraphrases, cites or confirms them. Citations may only point to
   retrieved chunks. If asked "what do you know about me?", it answers with the name and
   company the user logged in with, nothing more.

@@ -93,6 +93,7 @@ def test_the_prompt_names_who_is_asking_and_keeps_the_assistant_on_topic() -> No
     assert "You are talking with Alex from Example Co" in system.content
     assert "This assistant itself" in system.content
     assert "call to action" in system.content
+    assert "use the audience notes" in system.content
 
 
 @pytest.mark.parametrize(
