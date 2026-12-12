@@ -1,10 +1,12 @@
 """Ports: what the application needs from the outside world. Adapters implement them."""
 
+from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
 from portfolio.domain.chat import ChatSession
 from portfolio.domain.documents import Document
+from portfolio.domain.ingestion import Chunk, SourceDocument
 from portfolio.domain.model_usage import (
     ChatCompletion,
     ChatRequest,
@@ -79,3 +81,24 @@ class Clock(Protocol):
     """A monotonic clock in seconds, injectable so tests control time."""
 
     def __call__(self) -> float: ...
+
+
+class DocumentWriter(Protocol):
+    """Stores ingested documents and their chunks. Used by the admin CLI only: the API
+    cannot write documents (look for Row-Level Security in the migrations).
+
+    `owner` None means shared with every tenant; otherwise the document belongs to it.
+    """
+
+    async def stored_hash(self, owner: TenantScope | None, source: str) -> str | None:
+        """The content hash stored for this source, or None if it was never ingested."""
+        ...
+
+    async def replace(
+        self,
+        owner: TenantScope | None,
+        document: SourceDocument,
+        chunks: Sequence[tuple[Chunk, Sequence[float]]],
+    ) -> UUID:
+        """Creates or updates the document and replaces all its chunks, atomically."""
+        ...
