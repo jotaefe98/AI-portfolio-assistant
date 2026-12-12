@@ -40,7 +40,8 @@ Needs Docker. Starts Postgres, the backend and the frontend from the same images
 docker compose up --build
 ```
 
-Then open <http://localhost:5173>: it shows the backend and the database as ok. The API is on
+Then open <http://localhost:5173> for Jotabot, or <http://localhost:5173/status> to see the
+backend and the database as ok. The API is on
 <http://localhost:8000> (`/health`, `/health/ready`, and `/api/login`, `/api/me`, `/api/ask`,
 `/api/logout`, `/api/chats`, which need a login).
 
