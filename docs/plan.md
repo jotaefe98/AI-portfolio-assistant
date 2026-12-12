@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.14
+- **Version:** 1.15
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -92,7 +92,7 @@ Only invited people get in, and nobody can run up the bill.
 - **Topics:** Security, Multi-tenancy, Audience context.
 - **Done when:** an unknown email gets nothing, and hitting a cap blocks the call before it is made.
 
-### 10. Chat interface — `in progress`
+### 10. Chat interface — `done`
 What the hiring team actually sees.
 - Login page, chat view, citations shown and linkable, clear limit/error messages.
 - Home (suggested questions, recent chats), past chats, settings. The API lists and
@@ -134,3 +134,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.12** (2026-12-12): step 8 done, step 9 in progress.
 - **1.13** (2026-12-12): step 9 done. Login links are sent by Juan himself (no email provider).
 - **1.14** (2026-12-12): step 10 in progress; frontend architecture and design decided.
+- **1.15** (2026-12-12): step 10 done.
