@@ -13,3 +13,7 @@ class TenantScope:
     """
 
     tenant_id: UUID
+
+
+class UserNotInTenant(Exception):
+    """The user does not exist, or belongs to another tenant: the two look the same."""
