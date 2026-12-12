@@ -69,6 +69,20 @@ class LogIn:
         return LoggedIn(asker=asker, session_token=session_token, expires_at=expires_at)
 
 
+class DevLogIn:
+    """Local development only: signs in as one fixed person, as if they had opened a fresh
+    login link. It goes through the same link and session path as a real login."""
+
+    def __init__(self, issue: IssueLoginLink, log_in: LogIn, email: str) -> None:
+        self._issue = issue
+        self._log_in = log_in
+        self._email = email
+
+    async def execute(self) -> LoggedIn:
+        link = await self._issue.execute(self._email)
+        return await self._log_in.execute(link.token)
+
+
 class Authenticate:
     def __init__(self, sessions: LoginSessions) -> None:
         self._sessions = sessions

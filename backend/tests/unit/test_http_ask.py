@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from portfolio.adapters.inbound.http.app import Access, build_http_app
-from portfolio.application.access import Authenticate, LogIn, LogOut
+from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
 from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.domain.access import hash_token
@@ -184,3 +184,56 @@ def test_someone_elses_or_an_unknown_chat_is_not_found() -> None:
 
 def test_chats_need_a_login() -> None:
     assert _client(Harness(GOOD), logged_in=False).get("/api/chats").status_code == 401
+
+
+class _OneUserAdmin:
+    """Issues login links for one known person, like the admin adapter."""
+
+    def __init__(self, sessions: FakeLoginSessions) -> None:
+        self._sessions = sessions
+
+    async def find_user(self, email: str) -> object | None:
+        return ASKER.user_id if email == "alex@example.test" else None
+
+    async def add_login_link(self, user_id: object, token_hash: str, expires_at: object) -> None:
+        self._sessions.links[token_hash] = ASKER
+
+
+def _dev_client(enabled: bool, email: str = "alex@example.test") -> TestClient:
+    sessions = FakeLoginSessions()
+    log_in = LogIn(sessions)
+    issue = IssueLoginLink(_OneUserAdmin(sessions))  # type: ignore[arg-type]
+    access = Access(
+        log_in=log_in,
+        authenticate=Authenticate(sessions),
+        log_out=LogOut(sessions),
+        audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
+        secure_cookie=False,
+        dev_log_in=DevLogIn(issue, log_in, email) if enabled else None,
+    )
+    app = build_http_app(
+        check_readiness=CheckReadiness([]),
+        cors_allowed_origins=[],
+        on_shutdown=_noop,
+        access=access,
+    )
+    return TestClient(app)
+
+
+def test_dev_login_does_not_exist_unless_configured() -> None:
+    assert _dev_client(enabled=False).post("/api/dev-login").status_code == 404
+
+
+def test_dev_login_signs_in_the_configured_person_with_a_real_session() -> None:
+    client = _dev_client(enabled=True)
+    response = client.post("/api/dev-login")
+    assert response.status_code == 200
+    assert response.json() == {"name": AUDIENCE.person, "company": AUDIENCE.company}
+    assert "httponly" in response.headers["set-cookie"].lower()
+    assert client.get("/api/me").status_code == 200
+
+
+def test_dev_login_for_an_unknown_person_says_what_to_do() -> None:
+    response = _dev_client(enabled=True, email="nobody@example.test").post("/api/dev-login")
+    assert response.status_code == 503
+    assert "DEV_LOGIN_EMAIL" in response.json()["detail"]

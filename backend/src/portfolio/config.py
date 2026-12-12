@@ -70,6 +70,37 @@ class AssistantSettings(BaseSettings):
     secure_cookie: bool = True
 
 
+class DevLoginSettings(BaseSettings):
+    """Local development only: sign in as one fixed person without a login link.
+
+    Off unless DEV_LOGIN_EMAIL is set. It needs the owner connection to issue the login
+    link it redeems at once, and it never runs with HTTPS-only cookies, which every
+    deployed environment uses (see `check_dev_login`).
+    """
+
+    model_config = SettingsConfigDict(frozen=True)
+
+    dev_login_email: str | None = None
+    dev_admin_database_url: AsyncPostgresDsn | None = None
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.dev_login_email)
+
+
+def check_dev_login(dev: DevLoginSettings, assistant: AssistantSettings) -> None:
+    """Refuses a dev login that could reach a deployed environment."""
+    if not dev.enabled:
+        return
+    if assistant.secure_cookie:
+        raise ValueError(
+            "DEV_LOGIN_EMAIL is for local plain-HTTP runs only; it cannot be used with "
+            "SECURE_COOKIE=true"
+        )
+    if dev.dev_admin_database_url is None:
+        raise ValueError("DEV_LOGIN_EMAIL needs DEV_ADMIN_DATABASE_URL")
+
+
 class LimitSettings(BaseSettings):
     """Rate limits and spend caps (USD), read from LIMIT_* env vars. Days and months are UTC."""
 

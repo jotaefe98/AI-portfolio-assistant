@@ -12,7 +12,7 @@ import { routes } from './routes'
 
 // Composition root: the only place that knows which adapters are real.
 const config = loadConfig()
-const ports = buildHttpPorts(config.apiBaseUrl)
+const ports = buildHttpPorts(config.apiBaseUrl, { devLogin: config.devLogin })
 const queryClient = createQueryClient()
 const router = createBrowserRouter(routes)
 

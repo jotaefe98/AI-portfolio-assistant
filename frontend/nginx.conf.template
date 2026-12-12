@@ -1,5 +1,6 @@
 # Rendered at container start by the nginx image (envsubst on *.template files).
-# Only ${API_BASE_URL} is substituted, see NGINX_ENVSUBST_FILTER in the Dockerfile.
+# Only ${API_BASE_URL} and ${DEV_LOGIN} are substituted, see NGINX_ENVSUBST_FILTER in the
+# Dockerfile. DEV_LOGIN is "true" only in local development (the image defaults it to false).
 # Note: a location with its own add_header drops the server-level ones, so the security
 # headers are repeated in every location.
 server {
@@ -12,7 +13,7 @@ server {
         add_header Cache-Control "no-store" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        return 200 "window.__APP_CONFIG__ = { apiBaseUrl: '${API_BASE_URL}' }\n";
+        return 200 "window.__APP_CONFIG__ = { apiBaseUrl: '${API_BASE_URL}', devLogin: '${DEV_LOGIN}' }\n";
     }
 
     # Hashed build assets never change, so cache them for a long time.
