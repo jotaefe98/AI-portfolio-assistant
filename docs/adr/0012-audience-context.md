@@ -1,7 +1,7 @@
 # 0012. Audience context: tailoring answers to the company and the person asking
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -15,11 +15,10 @@ it describes.
 
 **Two context notes**, both written by Juan when he grants access:
 - **Tenant note** (`tenants.context_note`): who the company is, the role, what they seem to
-  value. Example (fictional): *"Example Co, research spin-out building AI tools for localisation.
-  Full-Stack AI Engineer, mostly backend. Cares about cost visibility, portability,
-  client-data separation."*
+  value. Example (fictional): *"Example Co, a logistics start-up. Backend engineer, some
+  frontend. Cares about reliability, cost visibility and clean APIs."*
 - **User note** (`allowed_users.context_note`): who this person is and why they are asking.
-  Example (fictional): *"Alex, project lead, background in linguistics. Reviewing my
+  Example (fictional): *"Alex, product manager, background in design. Reviewing my
   application; likely wants the big picture and product judgement more than code detail."*
 
 **How a prompt is built** for every question:

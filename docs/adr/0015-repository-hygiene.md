@@ -1,7 +1,7 @@
 # 0015. Repository hygiene: a public repo that never exposes sensitive data
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -31,7 +31,8 @@ of the portfolio.
 
 **Guardrails, from the earliest point to the latest:**
 1. `.gitignore` covers all the file types above.
-2. A pre-commit hook (gitleaks) blocks commits that contain secrets.
+2. A pre-commit hook (gitleaks) blocks commits that contain secrets; smaller hooks block
+   private keys and large files.
 3. CI runs the same secret scan on every pull request (look for *CI/CD*).
 4. GitHub secret scanning with push protection is enabled on the repository.
 5. Commits use the GitHub no-reply email, so no personal email appears in the history.
