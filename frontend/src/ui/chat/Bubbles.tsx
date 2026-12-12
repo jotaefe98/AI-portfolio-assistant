@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import type { Answer, Source } from '../../domain/conversation'
+import { splitLinks } from '../../domain/links'
 import type { MessageView } from '../../hooks/useConversation'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
@@ -54,7 +55,23 @@ export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
             Not in the documents
           </p>
         )}
-        <p className="leading-relaxed whitespace-pre-wrap">{answer.text}</p>
+        <p className="leading-relaxed whitespace-pre-wrap">
+          {splitLinks(answer.text).map((part, index) =>
+            part.kind === 'link' ? (
+              <a
+                key={index}
+                href={part.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all text-periwinkle underline underline-offset-2 hover:text-fg"
+              >
+                {part.href}
+              </a>
+            ) : (
+              part.text
+            ),
+          )}
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 pl-1">
         {answer.sources.map((source, index) => (

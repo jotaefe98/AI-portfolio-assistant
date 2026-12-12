@@ -1,7 +1,7 @@
 # 0005. Gemini via LiteLLM, schema-enforced and citation-grounded answers
 
 - **Status:** Proposed
-- **Version:** 1.3
+- **Version:** 1.4
 - **Date:** 2026-12-12
 
 ## Context
@@ -19,7 +19,9 @@ invent facts about a career, and the frontend needs predictable output to render
   mistyped into another valid ID.
 - **Server-side checks:** a citation must name a retrieved source and quote it word for word
   (case and spacing ignored); an answer that claims something (`answered: true`) must cite at
-  least one source; `answered: false` means "the sources do not say", with no citations.
+  least one source; `answered: false` means "the sources do not say", with no citations;
+  every link in an answer must appear in a retrieved source, so the model can share a
+  project's link but never invent one. The chat renders those links as clickable.
 - **Small talk without sources:** `conversational: true` marks a greeting, thanks or an
   off-topic request steered back to the candidate. It states no facts, so it needs no
   citation, and it is capped at 600 characters so it cannot carry an uncited answer. It is

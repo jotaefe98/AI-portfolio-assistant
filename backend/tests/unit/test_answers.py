@@ -66,6 +66,30 @@ def test_saying_it_does_not_know_needs_no_citation() -> None:
     assert not answer.answered and answer.citations == ()
 
 
+LINK_SOURCES = [
+    RetrievedChunk(
+        uuid4(), uuid4(), "Project", "p.md", "WordHoard is live at https://wordhoard.example.test/."
+    )
+]
+
+
+def test_a_link_from_the_sources_is_kept() -> None:
+    raw = _raw(
+        answer="Try WordHoard at https://wordhoard.example.test/.",
+        citations=[{"source": 1, "quote": "WordHoard is live"}],
+    )
+    assert "https://wordhoard.example.test/" in parse_answer(raw, LINK_SOURCES).text
+
+
+def test_a_link_that_is_not_in_the_sources_is_rejected() -> None:
+    raw = _raw(
+        answer="Try WordHoard at https://wordhoard.example.test/ or https://made-up.example.test.",
+        citations=[{"source": 1, "quote": "WordHoard is live"}],
+    )
+    with pytest.raises(InvalidAnswer, match=r"made-up\.example\.test"):
+        parse_answer(raw, LINK_SOURCES)
+
+
 def test_small_talk_needs_no_citation_and_shows_as_a_normal_reply() -> None:
     raw = _raw(
         answered=False,
