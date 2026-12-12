@@ -11,6 +11,9 @@ interface ComposerProps {
 /** The question box, pinned at the bottom. Enter sends; Shift+Enter adds a line. */
 export function Composer({ onSend, disabled = false }: ComposerProps) {
   const [text, setText] = useState('')
+  // Each change replays the light that runs once around the border.
+  const [lap, setLap] = useState(0)
+  const runLap = () => setLap((n) => n + 1)
   const sendable = canSend(text) && !disabled
 
   const send = (event?: FormEvent) => {
@@ -18,6 +21,7 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
     if (!sendable) return
     onSend(text)
     setText('')
+    runLap()
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -26,7 +30,8 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
 
   return (
     <form onSubmit={send} className="flex flex-col gap-2">
-      <div className="flex items-end gap-2 rounded-[1.75rem] bg-ink-900/85 p-2 pl-5 ring-1 ring-line backdrop-blur-xl focus-within:ring-action/60">
+      <div className="relative flex items-end gap-2 rounded-[1.75rem] bg-ink-900/85 p-2 pl-5 ring-1 ring-line backdrop-blur-xl focus-within:ring-action/60">
+        {lap > 0 && <span key={lap} aria-hidden data-testid="border-lap" className="border-lap" />}
         <label htmlFor="question" className="sr-only">
           Your question
         </label>
@@ -36,6 +41,7 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
+          onFocus={runLap}
           enterKeyHint="send"
           placeholder="Ask about the candidate…"
           className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2.5 leading-snug outline-none placeholder:text-fg-subtle"

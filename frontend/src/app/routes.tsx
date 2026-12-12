@@ -1,4 +1,5 @@
-import { Navigate, Outlet, type RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
+import { AppShell } from '../ui/layout/AppShell'
 import { RequireSession } from '../ui/layout/RequireSession'
 import { ChatRoute } from '../ui/screens/ChatScreen'
 import { LoginScreen } from '../ui/screens/LoginScreen'
@@ -11,7 +12,7 @@ export const routes: RouteObject[] = [
   {
     element: (
       <RequireSession>
-        <Outlet />
+        <AppShell />
       </RequireSession>
     ),
     children: [
