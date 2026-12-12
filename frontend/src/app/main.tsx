@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router'
@@ -6,12 +6,13 @@ import { PortsContext } from '../hooks/portsContext'
 import '../ui/design/tokens.css'
 import { loadConfig } from './config'
 import { buildHttpPorts } from './ports'
+import { createQueryClient } from './queryClient'
 import { routes } from './routes'
 
 // Composition root: the only place that knows which adapters are real.
 const config = loadConfig()
 const ports = buildHttpPorts(config.apiBaseUrl)
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
+const queryClient = createQueryClient()
 const router = createBrowserRouter(routes)
 
 createRoot(document.getElementById('root')!).render(

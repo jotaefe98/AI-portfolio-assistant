@@ -1,17 +1,20 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { RouterProvider, createMemoryRouter, type RouteObject } from 'react-router'
+import { createFakeAuth } from '../adapters/fake/authFake'
 import { createFakeHealth } from '../adapters/fake/healthFake'
+import { createQueryClient } from '../app/queryClient'
 import { PortsContext } from '../hooks/portsContext'
 import type { Ports } from '../ports'
 
 export function fakePorts(overrides: Partial<Ports> = {}): Ports {
-  return { health: createFakeHealth(), ...overrides }
+  return { auth: createFakeAuth({ signedIn: true }), health: createFakeHealth(), ...overrides }
 }
 
+/** The app's own cache setup (including session expiry), without retries. */
 function freshQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  return createQueryClient({ retry: false })
 }
 
 /** Renders routes at a path, with the given ports (fakes by default) and a fresh cache. */
