@@ -47,6 +47,7 @@ async def example_documents(
                     kind=kind,
                     title=f"Example {kind}",
                     source=f"{document_id}.md",
+                    content_hash="example",
                 )
             )
     yield ids

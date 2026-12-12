@@ -31,6 +31,24 @@ services:
       db:
         condition: service_healthy
 
+  # Admin CLI, run on demand: docker compose run --rm admin <command>
+  # e.g. docker compose run --rm admin ingest /examples/corpus
+  admin:
+    build: ./backend
+    profiles: ["admin"]
+    entrypoint: ["python", "-m", "portfolio.admin"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://portfolio_owner:owner-local@db:5432/portfolio
+      CHAT_MODEL: gemini/gemini-3.1-flash-lite
+      EMBEDDING_MODEL: gemini/gemini-embedding-001
+      # Read from the local .env file (gitignored); never written here.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - ./examples:/examples:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   backend:
     build: ./backend
     environment:

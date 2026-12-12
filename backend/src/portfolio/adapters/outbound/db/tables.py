@@ -75,6 +75,7 @@ documents = Table(
     Column("kind", Text, nullable=False),
     Column("title", Text, nullable=False),
     Column("source", Text, nullable=False),
+    Column("content_hash", Text, nullable=False),
     _created_at(),
     UniqueConstraint("tenant_id", "source", postgresql_nulls_not_distinct=True),
 )

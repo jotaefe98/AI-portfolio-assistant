@@ -51,6 +51,21 @@ One-time setup after cloning, to enable the local guardrails (secret scan, commi
 pip install pre-commit && pre-commit install
 ```
 
+Admin CLI (create tenants, ingest documents), from the same image as the API. Ingesting
+calls the embedding model, so it needs `GEMINI_API_KEY` in `.env`. The examples are fictional:
+
+```bash
+docker compose run --rm admin tenant create "Example Co" --note "Fictional company."
+```
+
+```bash
+docker compose run --rm admin ingest /examples/corpus
+```
+
+```bash
+docker compose run --rm admin ingest /examples/tenants/example-co --tenant "Example Co"
+```
+
 Backend checks (needs [uv](https://docs.astral.sh/uv/)), from `backend/`. Integration tests need
 `TEST_DATABASE_URL` and `TEST_MIGRATION_DATABASE_URL` (see `.env.example`) and the compose
 database running:

@@ -1,5 +1,9 @@
 """In-memory fakes of the ports, for unit tests."""
 
+from collections.abc import Sequence
+from uuid import UUID, uuid4
+
+from portfolio.domain.ingestion import Chunk, SourceDocument
 from portfolio.domain.model_usage import (
     ChatCompletion,
     ChatRequest,
@@ -7,6 +11,7 @@ from portfolio.domain.model_usage import (
     Embeddings,
     ModelUsage,
 )
+from portfolio.domain.tenancy import TenantScope
 
 
 class FakeProbe:
@@ -89,3 +94,24 @@ class FakeClock:
         current = self._now
         self._now += self._step
         return current
+
+
+class FakeDocumentWriter:
+    """Stores documents in memory, keyed by owner tenant and source."""
+
+    def __init__(self) -> None:
+        self.documents: dict[tuple[UUID | None, str], tuple[SourceDocument, list[Chunk]]] = {}
+
+    async def stored_hash(self, owner: TenantScope | None, source: str) -> str | None:
+        stored = self.documents.get((owner.tenant_id if owner else None, source))
+        return stored[0].content_hash if stored else None
+
+    async def replace(
+        self,
+        owner: TenantScope | None,
+        document: SourceDocument,
+        chunks: Sequence[tuple[Chunk, Sequence[float]]],
+    ) -> UUID:
+        key = (owner.tenant_id if owner else None, document.source)
+        self.documents[key] = (document, [chunk for chunk, _ in chunks])
+        return uuid4()
