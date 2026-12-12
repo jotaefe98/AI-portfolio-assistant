@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from portfolio.config import Settings
+from portfolio.config import ModelSettings, Settings
 
 VALID_URL = "postgresql+asyncpg://user:pw@localhost:5432/app"
 
@@ -25,3 +25,16 @@ def test_rejects_a_sync_driver(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql://user:pw@localhost:5432/app")
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_reads_the_model_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CHAT_MODEL", "provider/chat")
+    monkeypatch.setenv("EMBEDDING_MODEL", "provider/embedding")
+    assert ModelSettings().chat_model == "provider/chat"
+
+
+def test_missing_model_names_fail_fast(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CHAT_MODEL", raising=False)
+    monkeypatch.setenv("EMBEDDING_MODEL", "provider/embedding")
+    with pytest.raises(ValidationError):
+        ModelSettings()
