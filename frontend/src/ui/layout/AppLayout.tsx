@@ -28,8 +28,13 @@ export function AppLayout() {
         )}
       >
         <div className="hidden md:mb-6 md:block lg:px-2">
-          <Wordmark compact className="lg:hidden" />
-          <Wordmark className="hidden lg:inline-flex" />
+          {/* Visibility sits on wrappers: the wordmark sets its own display. */}
+          <span className="lg:hidden">
+            <Wordmark compact />
+          </span>
+          <span className="hidden lg:block">
+            <Wordmark />
+          </span>
         </div>
         <ul className="grid grid-cols-4 items-center px-2 pt-2 md:flex md:flex-col md:gap-1 md:px-0 md:pt-0 lg:items-stretch">
           <li className="grid place-items-center md:mb-4 lg:block">
