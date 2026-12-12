@@ -1,7 +1,7 @@
 # 0005. Gemini via LiteLLM, schema-enforced and citation-grounded answers
 
 - **Status:** Proposed
-- **Version:** 1.2
+- **Version:** 1.3
 - **Date:** 2026-12-12
 
 ## Context
@@ -11,8 +11,8 @@ invent facts about a career, and the frontend needs predictable output to render
 ## Decision
 - All model calls go through `LLMPort` / `EmbeddingPort`. The adapter uses **LiteLLM**, so
   changing model or provider is a config change.
-- Answers must match a JSON schema: `{answered, answer, citations: [{source, quote}],
-  confidence}`. The schema is enforced with the provider's structured-output mode and
+- Answers must match a JSON schema: `{answered, conversational, answer,
+  citations: [{source, quote}], confidence}`. The schema is enforced with the provider's structured-output mode and
   validated again server-side.
 - **Sources are numbered** [1]..[n] in the prompt and the model cites the number, which the
   server maps back to the chunk. Short numbers cost fewer tokens than chunk IDs and cannot be
@@ -20,6 +20,11 @@ invent facts about a career, and the frontend needs predictable output to render
 - **Server-side checks:** a citation must name a retrieved source and quote it word for word
   (case and spacing ignored); an answer that claims something (`answered: true`) must cite at
   least one source; `answered: false` means "the sources do not say", with no citations.
+- **Small talk without sources:** `conversational: true` marks a greeting, thanks or an
+  off-topic request steered back to the candidate. It states no facts, so it needs no
+  citation, and it is capped at 600 characters so it cannot carry an uncited answer. It is
+  shown as a normal reply, not as "not in the documents". The prompt asks every reply,
+  including these, to end with a call to action: a follow-up question worth asking next.
 - **On a failed check:** one repair attempt (the model sees its output and the reason), then a
   safe fallback that says no reliable answer was found. An unchecked answer is never returned.
   Rejections are logged with their reason.

@@ -66,6 +66,36 @@ def test_saying_it_does_not_know_needs_no_citation() -> None:
     assert not answer.answered and answer.citations == ()
 
 
+def test_small_talk_needs_no_citation_and_shows_as_a_normal_reply() -> None:
+    raw = _raw(
+        answered=False,
+        conversational=True,
+        answer="Hi Alex! Happy to help. Would you like an overview of Sam's career?",
+        citations=[],
+    )
+    answer = parse_answer(raw, SOURCES)
+    assert answer.answered and answer.citations == ()
+
+
+def test_a_long_conversational_reply_is_rejected_so_it_cannot_carry_an_uncited_answer() -> None:
+    raw = _raw(conversational=True, answer="Sam did a lot. " * 60, citations=[])
+    with pytest.raises(InvalidAnswer, match="conversational"):
+        parse_answer(raw, SOURCES)
+
+
+def test_conversational_must_be_a_boolean() -> None:
+    with pytest.raises(InvalidAnswer, match="conversational"):
+        parse_answer(_raw(conversational="yes"), SOURCES)
+
+
+def test_the_prompt_names_who_is_asking_and_keeps_the_assistant_on_topic() -> None:
+    [system, _] = build_messages("Sam Example", AUDIENCE, SOURCES, [], "Q?")
+    assert "You are talking with Alex from Example Co" in system.content
+    assert "This assistant itself" in system.content
+    assert "call to action" in system.content
+    assert "use the audience notes" in system.content
+
+
 @pytest.mark.parametrize(
     "leak",
     [
