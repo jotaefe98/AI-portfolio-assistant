@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.7
+- **Version:** 1.8
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -50,14 +50,14 @@ Every PR is checked before merge; deploy comes later.
 - **Topics:** CI/CD, Testing.
 - **Done when:** a PR runs only the jobs for what it changed, and all must pass to merge.
 
-### 4. Data model and tenant scoping — `in progress`
+### 4. Data model and tenant scoping — `done`
 The tables and the rule "shared + your own tenant, never another".
 - Migrations for the core entities; repositories that require a tenant.
 - Row-Level Security enabled from the start.
 - **Topics:** Data model, Multi-tenancy.
 - **Done when:** integration tests prove tenant A cannot read tenant B's data and both see the shared corpus.
 
-### 5. Metered model gateway — `todo`
+### 5. Metered model gateway — `in progress`
 The only door to any model, and it always logs cost.
 - LLM and embedding ports; LiteLLM adapter; usage logging with a versioned price table.
 - **Topics:** LLM gateway, Telemetry.
@@ -125,3 +125,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.5** (2026-12-12): step 3 in progress.
 - **1.6** (2026-12-12): step 3 done.
 - **1.7** (2026-12-12): step 4 in progress.
+- **1.8** (2026-12-12): step 4 done, step 5 in progress.

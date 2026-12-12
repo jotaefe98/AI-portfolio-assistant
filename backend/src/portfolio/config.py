@@ -41,3 +41,16 @@ class MigrationSettings(BaseSettings):
     model_config = SettingsConfigDict(frozen=True)
 
     migration_database_url: AsyncPostgresDsn
+
+
+class ModelSettings(BaseSettings):
+    """Which models to call. Names follow LiteLLM's "provider/model" form.
+
+    The provider's key is read separately by the model library (e.g. GEMINI_API_KEY) and
+    never passes through this object.
+    """
+
+    model_config = SettingsConfigDict(frozen=True)
+
+    chat_model: str = Field(min_length=1)
+    embedding_model: str = Field(min_length=1)

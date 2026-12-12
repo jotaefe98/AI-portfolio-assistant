@@ -1,7 +1,7 @@
 # 0009. Testing strategy by hexagonal layer
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -16,6 +16,9 @@ Target mix: **~70% unit, ~25% integration, ~5% manual end-to-end smoke test.**
   stubbed HTTP layer.
   Database tests connect like production: example data is created as the table owner, and
   the code under test runs as the API's role, so Row-Level Security applies to it.
+  The model adapters are tested with the model library's built-in mock, with no network.
+- **Live:** a few opt-in tests call the real model provider through the whole gateway.
+  They cost tokens, so they run only when asked (`RUN_LIVE_MODEL_TESTS=1`), never in CI.
 - **E2E smoke:** a manual checklist after each deploy (log in, ask a question, check citations, check the usage row).
 
 ## Alternatives considered

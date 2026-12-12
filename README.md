@@ -59,6 +59,13 @@ database running:
 uv run ruff check . && uv run mypy && uv run pytest
 ```
 
+Live model tests call the real provider and cost tokens, so they are opt-in. They need the
+model settings and the provider key from `.env`:
+
+```bash
+set -a && . ../.env && set +a && RUN_LIVE_MODEL_TESTS=1 uv run pytest -m live
+```
+
 Frontend checks, from `frontend/`:
 
 ```bash

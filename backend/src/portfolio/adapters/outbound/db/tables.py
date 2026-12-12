@@ -161,6 +161,7 @@ llm_usage_logs = Table(
     Column("completion_tokens", Integer, nullable=False, server_default="0"),
     Column("latency_ms", Integer, nullable=False),
     Column("cost_usd", Numeric(12, 8), nullable=False),
+    Column("price_version", Text, nullable=False),
     Column("status", Text, nullable=False),
     Column("error", Text),
     _created_at(),
