@@ -39,11 +39,11 @@ describe('Composer', () => {
 
   it('runs the border light on focus and again on send', () => {
     const { box } = setup()
-    expect(screen.queryByTestId('border-lap')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
     fireEvent.focus(box)
-    const first = screen.getByTestId('border-lap')
+    const first = screen.getByTestId('border-light')
     fireEvent.change(box, { target: { value: 'Hello' } })
     fireEvent.keyDown(box, { key: 'Enter' })
-    expect(screen.getByTestId('border-lap')).not.toBe(first)
+    expect(screen.getByTestId('border-light')).not.toBe(first)
   })
 })

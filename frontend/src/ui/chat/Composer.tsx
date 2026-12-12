@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { COUNTER_FROM_CHARS, MAX_QUESTION_CHARS, canSend } from '../../domain/conversation'
+import { BorderLight } from '../design/BorderLight'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
 
@@ -31,7 +32,7 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
   return (
     <form onSubmit={send} className="flex flex-col gap-2">
       <div className="relative flex items-end gap-2 rounded-[1.75rem] bg-ink-900/85 p-2 pl-5 ring-1 ring-line backdrop-blur-xl focus-within:ring-action/60">
-        {lap > 0 && <span key={lap} aria-hidden data-testid="border-lap" className="border-lap" />}
+        {lap > 0 && <BorderLight key={lap} radius={28} />}
         <label htmlFor="question" className="sr-only">
           Your question
         </label>

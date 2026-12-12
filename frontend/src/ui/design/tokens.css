@@ -117,47 +117,36 @@
   animation: fade-in 200ms ease-out;
 }
 
-/* A white light that runs once around the question box (on focus and on send). */
-@property --lap-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@keyframes border-lap {
+/* A white light that runs once around the question box (on focus and on send). It is an
+   SVG outline whose short dash travels the whole border at one speed (see BorderLight). */
+@keyframes border-light {
   0% {
-    --lap-angle: 0deg;
+    stroke-dashoffset: 0;
     opacity: 0;
   }
-  12% {
+  8% {
     opacity: 1;
   }
-  80% {
+  88% {
     opacity: 1;
   }
   100% {
-    --lap-angle: 360deg;
+    stroke-dashoffset: -100;
     opacity: 0;
   }
 }
 
-@utility border-lap {
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1.5px;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--lap-angle),
-    transparent 0deg 250deg,
-    rgb(255 255 255 / 0.12) 290deg,
-    rgb(255 255 255 / 0.95) 345deg,
-    transparent 360deg
-  );
-  /* Show only the ring between the outer edge and the padding. */
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.5));
-  animation: border-lap 1.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+@utility border-light {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.95);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-dasharray: 14 86;
+  animation: border-light 1.4s linear forwards;
+}
+
+@utility border-light-glow {
+  stroke: rgb(255 255 255 / 0.45);
+  stroke-width: 4px;
+  filter: blur(3px);
 }
