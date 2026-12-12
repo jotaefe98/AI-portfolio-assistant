@@ -1,7 +1,7 @@
 # 0012. Audience context: tailoring answers to the company and the person asking
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -33,6 +33,10 @@ Longer company material (the full job ad) is ingested as tenant-owned documents 
 reached through retrieval, not pasted into every prompt.
 
 **Rules for the notes:**
+- They go in the system message, apart from the conversation, which is untrusted user input.
+- **Output check:** an answer that repeats any 6 consecutive words of a note (case and
+  punctuation ignored) is rejected like any invalid answer: one repair, then the safe
+  fallback. This catches copying; the rules in the prompt cover paraphrase.
 - They **steer, never surface**: the assistant uses them to choose emphasis, depth and tone,
   but never quotes, paraphrases, cites or confirms them. Citations may only point to
   retrieved chunks. If asked "what do you know about me?", it answers with the name and
@@ -61,4 +65,6 @@ reached through retrieval, not pasted into every prompt.
 
 ## Open questions
 - Whether to log which note version was used for each answer (useful for debugging tone).
-- Exact length cap for notes.
+- Exact length cap for notes. (1,000 characters for now, enforced by the database.)
+- Asked "what do you know about me?", the model sometimes answers about the candidate instead
+  of with the person's name and company. Safe, but worth a prompt refinement.

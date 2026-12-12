@@ -1,7 +1,7 @@
 # 0005. Gemini via LiteLLM, schema-enforced and citation-grounded answers
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -11,9 +11,18 @@ invent facts about a career, and the frontend needs predictable output to render
 ## Decision
 - All model calls go through `LLMPort` / `EmbeddingPort`. The adapter uses **LiteLLM**, so
   changing model or provider is a config change.
-- Answers must match a JSON schema (Pydantic model) such as
-  `{answer, citations: [{chunk_id, quote}], confidence}`. The schema is enforced with the
-  provider's structured-output mode and validated again server-side.
+- Answers must match a JSON schema: `{answered, answer, citations: [{source, quote}],
+  confidence}`. The schema is enforced with the provider's structured-output mode and
+  validated again server-side.
+- **Sources are numbered** [1]..[n] in the prompt and the model cites the number, which the
+  server maps back to the chunk. Short numbers cost fewer tokens than chunk IDs and cannot be
+  mistyped into another valid ID.
+- **Server-side checks:** a citation must name a retrieved source and quote it word for word
+  (case and spacing ignored); an answer that claims something (`answered: true`) must cite at
+  least one source; `answered: false` means "the sources do not say", with no citations.
+- **On a failed check:** one repair attempt (the model sees its output and the reason), then a
+  safe fallback that says no reliable answer was found. An unchecked answer is never returned.
+  Rejections are logged with their reason.
 - Embeddings also go through LiteLLM: a Gemini embedding model at **768 dimensions**.
 - **Models today:** `gemini/gemini-3.1-flash-lite` for chat and `gemini/gemini-embedding-001`
   for embeddings (documents and queries are encoded with different task types). Exact model
@@ -37,5 +46,4 @@ invent facts about a career, and the frontend needs predictable output to render
 - We need retry/repair logic when the model returns invalid JSON (count it in telemetry).
 
 ## Open questions
-- What to do on validation failure: one repair retry, then a graceful error?
 - Streaming vs full JSON response (structured output makes streaming harder).
