@@ -5,7 +5,6 @@ import { Banner } from '../design/Banner'
 import { Button } from '../design/Button'
 import { Card } from '../design/Card'
 import { ThinkingDots } from '../design/ThinkingDots'
-import { Wordmark } from '../design/Wordmark'
 import { Composer } from '../chat/Composer'
 import { MessageList } from '../chat/MessageList'
 import { SuggestedQuestions } from '../chat/SuggestedQuestions'
@@ -66,11 +65,8 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
   return (
     <div className="bg-chat-backdrop flex h-dvh flex-col">
       <TopBar className="border-b border-line/40">
-        {empty ? (
-          <Wordmark />
-        ) : (
-          <h1 className="truncate font-medium">{chat.title ?? 'New chat'}</h1>
-        )}
+        {/* A new chat has no title yet: the welcome card says what this is. */}
+        {!empty && <h1 className="truncate font-medium">{chat.title ?? 'New chat'}</h1>}
       </TopBar>
 
       <main className="flex-1 overflow-y-auto">
