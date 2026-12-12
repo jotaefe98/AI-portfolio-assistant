@@ -1,7 +1,7 @@
 # 0003. PostgreSQL + pgvector as the only datastore
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -14,6 +14,18 @@ Use a single PostgreSQL database for everything:
 - vector similarity search through the `pgvector` extension;
 - full-text search through native `tsvector`.
 
+Details:
+- **Vector index: HNSW** with cosine distance. It needs no training step and is accurate
+  at this corpus size.
+- **Full-text search uses the `english` configuration** (word stemming), because all
+  content is in English. The `tsvector` is a generated column, so Postgres keeps it in sync.
+- **The schema is managed by Alembic migrations written by hand in SQL**, not generated
+  from models. Row-Level Security policies, functions, triggers and special indexes must be
+  explicit and reviewed, and autogeneration does not handle them. Migrations run as a
+  separate admin process (look for *Twelve-factor*), as the table owner. A test checks that
+  they go down and up cleanly; a drift test will compare them with the code's table
+  definitions once those exist.
+
 ## Alternatives considered
 - **A dedicated vector DB (Pinecone, Qdrant, Weaviate).** It would add another service and
   vendor, and the corpus (one person's career plus a few job ads) is small, so it gives no real gain.
@@ -25,5 +37,4 @@ Use a single PostgreSQL database for everything:
 - Any hosting we pick must offer Postgres with pgvector (look for *Infrastructure*).
 
 ## Open questions
-- Vector index type: HNSW vs IVFFlat (HNSW is likely; the corpus is small).
-- Full-text language config (English? Spanish too?).
+- None for now.

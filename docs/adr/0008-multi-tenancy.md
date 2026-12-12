@@ -1,7 +1,7 @@
 # 0008. Multi-tenancy: one tenant per company, plus a shared corpus
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -22,9 +22,21 @@ value (access control, enterprise security reviews), so the system should show i
 - **Defence in depth:** Postgres Row-Level Security enforces the same read rule inside the
   database, using the tenant set for each request: shared or own tenant for documents, own
   tenant only for sessions, messages and logs. RLS is on from the first migration.
+- **How RLS is made real:**
+  - Two database roles. The *owner* owns the tables and runs migrations and the admin CLI;
+    RLS does not apply to it. The *app* role is the only one the API uses; it cannot bypass RLS.
+  - The API sets the tenant per transaction (`app.tenant_id`), read by `app_current_tenant()`.
+    Not set means no tenant: only shared documents are visible (fail closed).
+  - The app role writes only what a tenant creates (sessions, messages, usage logs), and
+    only for its own tenant. Tenants, users and documents are written by the admin CLI.
+  - Consistency is enforced by the database too: a chunk always takes its document's
+    tenant (a trigger), and sessions and messages reference their user or session
+    together with the tenant (composite foreign keys), so they cannot cross tenants.
+  - A test fails if any table is created without RLS.
 - **Lifecycle:** when a hiring process ends, the tenant is archived (users lose access).
   Deleting it removes its users, documents, sessions and messages. Usage logs are kept
-  for cost history with the user reference removed.
+  for cost history with the user reference removed (their tenant reference has no
+  foreign key for that reason).
 
 ## Alternatives considered
 - **Schema-per-tenant or DB-per-tenant.** It gives stronger isolation but makes migrations and ops heavier. Too much for now.
@@ -39,3 +51,7 @@ value (access control, enterprise security reviews), so the system should show i
 
 ## Open questions
 - Whether Juan himself gets an "owner" tenant for testing and demos.
+- Two reads must cross the tenant boundary on purpose (look for *Security*): finding a user
+  by email at login, before the tenant is known, and summing spend across all tenants for
+  the global cap. Plan: one narrow database function for each, owned by the owner role,
+  returning only that one answer.
