@@ -7,15 +7,16 @@ services:
   db:
     image: pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: portfolio
-      POSTGRES_PASSWORD: portfolio-local
-      POSTGRES_DB: portfolio
+      # Superuser, only used by the init script and for local inspection.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres-local
     ports:
       - "5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d portfolio"]
       interval: 2s
       timeout: 3s
       retries: 15
@@ -23,7 +24,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+asyncpg://portfolio:portfolio-local@db:5432/portfolio
+      DATABASE_URL: postgresql+asyncpg://portfolio_app:app-local@db:5432/portfolio
       PORT: "8000"
       LOG_LEVEL: INFO
       CORS_ALLOWED_ORIGINS: http://localhost:5173
