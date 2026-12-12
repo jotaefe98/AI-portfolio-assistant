@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
-const STROKE = 1.5
+/** The box's outline is a 1px ring just outside its edge; the light is drawn over it. */
+const RING = 1
 
 /**
- * A short light that runs once around its parent's rounded border. It follows the border
- * itself (an SVG outline with a moving dash), so it keeps one length and one speed on
- * every side, whatever the box's shape. Place it inside a `relative` parent; remount it
- * (change its key) to run it again.
+ * A short light that runs once around its parent's rounded outline. It follows the outline
+ * itself (an SVG shape with a moving dash), so it keeps one length and one speed on every
+ * side, and it is exactly as wide as the outline. Place it inside a `relative` parent;
+ * remount it (change its key) to run it again.
  */
 export function BorderLight({ radius }: { radius: number }) {
   const ref = useRef<SVGSVGElement>(null)
@@ -23,13 +24,14 @@ export function BorderLight({ radius }: { radius: number }) {
     return () => observer.disconnect()
   }, [])
 
-  const inset = STROKE / 2
+  // The centre line of the ring: half a ring outside the box's edge.
+  const half = RING / 2
   const outline = size && {
-    x: inset,
-    y: inset,
-    width: Math.max(size.width - STROKE, 0),
-    height: Math.max(size.height - STROKE, 0),
-    rx: Math.min(radius, (size.height - STROKE) / 2),
+    x: -half,
+    y: -half,
+    width: size.width + RING,
+    height: size.height + RING,
+    rx: Math.min(radius, size.height / 2) + half,
     pathLength: 100,
   }
 
@@ -40,12 +42,7 @@ export function BorderLight({ radius }: { radius: number }) {
       data-testid="border-light"
       className="pointer-events-none absolute inset-0 size-full overflow-visible"
     >
-      {outline && (
-        <>
-          <rect {...outline} className="border-light border-light-glow" />
-          <rect {...outline} className="border-light" />
-        </>
-      )}
+      {outline && <rect {...outline} className="border-light" />}
     </svg>
   )
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Composer } from './Composer'
 
@@ -37,13 +37,26 @@ describe('Composer', () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 
-  it('runs the border light on focus and again on send', () => {
-    const { box } = setup()
-    expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
-    fireEvent.focus(box)
-    const first = screen.getByTestId('border-light')
-    fireEvent.change(box, { target: { value: 'Hello' } })
-    fireEvent.keyDown(box, { key: 'Enter' })
-    expect(screen.getByTestId('border-light')).not.toBe(first)
+  it('runs the border light every few seconds while unfocused, and never while typing', () => {
+    vi.useFakeTimers()
+    try {
+      const { box } = setup()
+      expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(5000))
+      const first = screen.getByTestId('border-light')
+      act(() => vi.advanceTimersByTime(5000))
+      expect(screen.getByTestId('border-light')).not.toBe(first)
+
+      fireEvent.focus(box)
+      expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(15000))
+      expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
+
+      fireEvent.blur(box)
+      act(() => vi.advanceTimersByTime(5000))
+      expect(screen.getByTestId('border-light')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

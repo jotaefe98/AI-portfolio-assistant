@@ -136,24 +136,21 @@
   }
 }
 
-/* Tune the light here: how long one lap takes, and how long the light is (in percent of
-   the whole border, 1 to 99). */
+/* Tune the light here:
+   - interval: how often a lap starts while the question box is not focused;
+   - duration: how long one lap takes;
+   - length: how long the light is, in percent of the whole border (1 to 99). */
 :root {
-  --border-light-duration: 1.4s;
+  --border-light-interval: 5s;
+  --border-light-duration: 1s;
   --border-light-length: 14;
 }
 
 @utility border-light {
   fill: none;
   stroke: rgb(255 255 255 / 0.95);
-  stroke-width: 1.5px;
-  stroke-linecap: round;
+  /* The same width as the box's outline, drawn exactly over it. */
+  stroke-width: 1px;
   stroke-dasharray: var(--border-light-length) calc(100 - var(--border-light-length));
   animation: border-light var(--border-light-duration) linear forwards;
-}
-
-@utility border-light-glow {
-  stroke: rgb(255 255 255 / 0.45);
-  stroke-width: 4px;
-  filter: blur(3px);
 }
