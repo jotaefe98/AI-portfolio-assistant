@@ -8,8 +8,8 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from portfolio.adapters.inbound.http.app import build_http_app
-from portfolio.application.ask import Asker
 from portfolio.application.health import CheckReadiness
+from portfolio.domain.tenancy import Asker
 from tests.fakes import FakeChatProvider
 from tests.unit.test_ask import ASKER, CHUNK, GOOD, Harness
 

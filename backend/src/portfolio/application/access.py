@@ -1,0 +1,87 @@
+"""Use cases: issue login links (admin), log in, recognise a session, log out."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from portfolio.application.ports import AccessAdmin, LoginSessions
+from portfolio.domain.access import (
+    LOGIN_LINK_LIFETIME,
+    SESSION_LIFETIME,
+    InvalidLogin,
+    hash_token,
+    new_token,
+)
+from portfolio.domain.tenancy import Asker
+
+Now = Callable[[], datetime]
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class UnknownUser(Exception):
+    """No allowed user has this email."""
+
+
+@dataclass(frozen=True, slots=True)
+class LoginLink:
+    token: str  # goes in the link Juan sends; shown once, never stored
+    expires_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class LoggedIn:
+    asker: Asker
+    session_token: str  # goes in the cookie; never stored
+    expires_at: datetime
+
+
+class IssueLoginLink:
+    def __init__(self, admin: AccessAdmin, now: Now = utc_now) -> None:
+        self._admin = admin
+        self._now = now
+
+    async def execute(self, email: str) -> LoginLink:
+        user_id = await self._admin.find_user(email)
+        if user_id is None:
+            raise UnknownUser(email)
+        token = new_token()
+        expires_at = self._now() + LOGIN_LINK_LIFETIME
+        await self._admin.add_login_link(user_id, hash_token(token), expires_at)
+        return LoginLink(token=token, expires_at=expires_at)
+
+
+class LogIn:
+    def __init__(self, sessions: LoginSessions, now: Now = utc_now) -> None:
+        self._sessions = sessions
+        self._now = now
+
+    async def execute(self, link_token: str) -> LoggedIn:
+        session_token = new_token()
+        expires_at = self._now() + SESSION_LIFETIME
+        asker = await self._sessions.redeem(
+            hash_token(link_token), hash_token(session_token), expires_at
+        )
+        if asker is None:
+            raise InvalidLogin
+        return LoggedIn(asker=asker, session_token=session_token, expires_at=expires_at)
+
+
+class Authenticate:
+    def __init__(self, sessions: LoginSessions) -> None:
+        self._sessions = sessions
+
+    async def execute(self, session_token: str | None) -> Asker | None:
+        if not session_token:
+            return None
+        return await self._sessions.resolve(hash_token(session_token))
+
+
+class LogOut:
+    def __init__(self, sessions: LoginSessions) -> None:
+        self._sessions = sessions
+
+    async def execute(self, session_token: str) -> None:
+        await self._sessions.end(hash_token(session_token))

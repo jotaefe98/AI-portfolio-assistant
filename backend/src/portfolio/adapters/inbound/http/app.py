@@ -9,10 +9,10 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from portfolio.application.ask import MAX_QUESTION_CHARS, Asker, AskQuestion, SessionNotFound
+from portfolio.application.ask import MAX_QUESTION_CHARS, AskQuestion, SessionNotFound
 from portfolio.application.health import CheckReadiness
 from portfolio.domain.model_usage import ModelCallFailed
-from portfolio.domain.tenancy import UserNotInTenant
+from portfolio.domain.tenancy import Asker, UserNotInTenant
 
 # Identifies the logged-in user from the request, or returns None. Login arrives with the
 # access step; until one is configured, the ask endpoint is not served at all.

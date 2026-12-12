@@ -5,14 +5,14 @@ from uuid import uuid4
 
 import pytest
 
-from portfolio.application.ask import FALLBACK, Asker, AskQuestion, SessionNotFound
+from portfolio.application.ask import FALLBACK, AskQuestion, SessionNotFound
 from portfolio.application.model_gateway import ModelGateway
 from portfolio.application.ports import ChatProvider
 from portfolio.application.retrieve import RetrieveChunks
 from portfolio.domain.model_usage import ModelPrice, PriceTable
 from portfolio.domain.prompting import Audience
 from portfolio.domain.retrieval import RetrievedChunk
-from portfolio.domain.tenancy import TenantScope, UserNotInTenant
+from portfolio.domain.tenancy import Asker, TenantScope, UserNotInTenant
 from tests.fakes import (
     FakeAudienceDirectory,
     FakeChatHistory,

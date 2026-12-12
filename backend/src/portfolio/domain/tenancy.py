@@ -17,3 +17,12 @@ class TenantScope:
 
 class UserNotInTenant(Exception):
     """The user does not exist, or belongs to another tenant: the two look the same."""
+
+
+@dataclass(frozen=True, slots=True)
+class Asker:
+    """The logged-in user and their tenant. Comes from the login session, never from the
+    request body."""
+
+    scope: TenantScope
+    user_id: UUID

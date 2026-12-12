@@ -170,3 +170,37 @@ llm_usage_logs = Table(
     Index("llm_usage_logs_user_idx", "user_id", "created_at"),
     Index("llm_usage_logs_created_at_idx", "created_at"),
 )
+
+login_tokens = Table(
+    "login_tokens",
+    metadata,
+    _id(),
+    Column(
+        "user_id",
+        UUID(as_uuid=True),
+        ForeignKey("allowed_users.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("token_hash", Text, nullable=False, unique=True),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("used_at", DateTime(timezone=True)),
+    _created_at(),
+    Index("login_tokens_user_id_idx", "user_id"),
+)
+
+auth_sessions = Table(
+    "auth_sessions",
+    metadata,
+    _id(),
+    Column(
+        "user_id",
+        UUID(as_uuid=True),
+        ForeignKey("allowed_users.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("token_hash", Text, nullable=False, unique=True),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("ended_at", DateTime(timezone=True)),
+    _created_at(),
+    Index("auth_sessions_user_id_idx", "user_id"),
+)

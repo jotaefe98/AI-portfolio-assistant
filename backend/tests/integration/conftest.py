@@ -16,7 +16,7 @@ from sqlalchemy import delete, insert, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from portfolio.adapters.outbound.db import tables
-from portfolio.domain.tenancy import TenantScope
+from portfolio.domain.tenancy import Asker, TenantScope
 from portfolio.migrate import alembic_config
 
 OWNER_URL = os.environ.get("TEST_MIGRATION_DATABASE_URL")
@@ -33,6 +33,10 @@ class ExampleTenant:
 class TwoTenants:
     a: ExampleTenant
     b: ExampleTenant
+
+    @property
+    def a_asker(self) -> Asker:
+        return Asker(scope=self.a.scope, user_id=self.a.user_id)
 
 
 @pytest.fixture(scope="session", autouse=True)

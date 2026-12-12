@@ -17,7 +17,7 @@ from portfolio.domain.answers import (
 from portfolio.domain.model_usage import CallContext, ChatMessage, ChatRequest
 from portfolio.domain.prompting import Turn, build_messages, repair_messages
 from portfolio.domain.retrieval import RetrievedChunk
-from portfolio.domain.tenancy import TenantScope, UserNotInTenant
+from portfolio.domain.tenancy import Asker, UserNotInTenant
 
 log = logging.getLogger(__name__)
 
@@ -29,14 +29,6 @@ FALLBACK = "I could not put together a reliable, sourced answer to that. Try rep
 
 class SessionNotFound(Exception):
     """The session does not exist, or belongs to someone else: the two look the same."""
-
-
-@dataclass(frozen=True, slots=True)
-class Asker:
-    """The logged-in user. Comes from authentication, never from the request body."""
-
-    scope: TenantScope
-    user_id: UUID
 
 
 @dataclass(frozen=True, slots=True)

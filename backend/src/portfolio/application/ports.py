@@ -1,6 +1,7 @@
 """Ports: what the application needs from the outside world. Adapters implement them."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -16,7 +17,7 @@ from portfolio.domain.model_usage import (
 )
 from portfolio.domain.prompting import Audience, Turn
 from portfolio.domain.retrieval import RetrievedChunk
-from portfolio.domain.tenancy import TenantScope
+from portfolio.domain.tenancy import Asker, TenantScope
 
 
 class HealthProbe(Protocol):
@@ -150,3 +151,44 @@ class AudienceDirectory(Protocol):
     async def get(self, scope: TenantScope, user_id: UUID) -> Audience | None:
         """None if the user does not exist in the scoped tenant."""
         ...
+
+
+class LoginSessions(Protocol):
+    """Login links and sessions, by token hash. These run before the tenant is known."""
+
+    async def redeem(
+        self, link_hash: str, session_hash: str, session_expires_at: datetime
+    ) -> Asker | None:
+        """Spends a login link once and opens a session. None for any invalid link."""
+        ...
+
+    async def resolve(self, session_hash: str) -> Asker | None:
+        """The session's user, if the session is valid and the user still has access."""
+        ...
+
+    async def end(self, session_hash: str) -> None: ...
+
+
+class AccessAdmin(Protocol):
+    """Who may log in, managed by the admin CLI as the table owner."""
+
+    async def add_user(
+        self,
+        scope: TenantScope,
+        email: str,
+        display_name: str,
+        context_note: str,
+        expires_at: datetime | None,
+    ) -> UUID: ...
+
+    async def find_user(self, email: str) -> UUID | None: ...
+
+    async def set_tenant_note(self, scope: TenantScope, note: str) -> None: ...
+
+    async def set_user_note(self, user_id: UUID, note: str) -> None: ...
+
+    async def archive_tenant(self, scope: TenantScope) -> None:
+        """The tenant's users lose access at once; their data stays until deleted."""
+        ...
+
+    async def add_login_link(self, user_id: UUID, link_hash: str, expires_at: datetime) -> None: ...
