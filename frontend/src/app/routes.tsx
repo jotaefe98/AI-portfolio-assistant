@@ -1,7 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { AppLayout } from '../ui/layout/AppLayout'
 import { RequireSession } from '../ui/layout/RequireSession'
-import { ChatScreen } from '../ui/screens/ChatScreen'
+import { ChatRoute } from '../ui/screens/ChatScreen'
 import { ChatsScreen } from '../ui/screens/ChatsScreen'
 import { HomeScreen } from '../ui/screens/HomeScreen'
 import { LoginScreen } from '../ui/screens/LoginScreen'
@@ -19,7 +19,7 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { index: true, element: <HomeScreen /> },
-      { path: 'chat/:chatId?', element: <ChatScreen /> },
+      { path: 'chat/:chatId?', element: <ChatRoute /> },
       { path: 'chats', element: <ChatsScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
     ],
