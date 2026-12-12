@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -25,7 +25,7 @@ versioning rules in the ADR index), and every change adds a line to the changelo
 
 ## Steps
 
-### 1. Repository foundations — `todo`
+### 1. Repository foundations — `done`
 Make the repo safe and conventional before any code lands.
 - Local hooks: secret scan, commit-message format, basic hygiene checks. A short public `README.md`.
 - Scan the full history, then make the repo public (free branch protection needs it).
@@ -119,3 +119,4 @@ an admin web page · proving portability by deploying to a second cloud.
 ## Changelog
 - **1.0** (2026-12-12): first version.
 - **1.1** (2026-12-12): step 1 detailed; its *Done when* no longer depends on CI (step 3).
+- **1.2** (2026-12-12): step 1 done.
