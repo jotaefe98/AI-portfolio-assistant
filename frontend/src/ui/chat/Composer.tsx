@@ -49,10 +49,10 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
           <Icon name="send" />
         </button>
       </div>
-      <div className="flex justify-between gap-4 px-3 text-xs text-fg-subtle">
+      <div className="relative px-12 text-center text-xs text-fg-subtle">
         <p>Answers come only from the candidate&apos;s documents, always with sources.</p>
         {text.length >= COUNTER_FROM_CHARS && (
-          <p className={cx('shrink-0 tabular-nums', text.length > MAX_QUESTION_CHARS && 'text-danger')}>
+          <p className={cx('absolute top-0 right-3 tabular-nums', text.length > MAX_QUESTION_CHARS && 'text-danger')}>
             {MAX_QUESTION_CHARS - text.length}
           </p>
         )}
