@@ -3,13 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Portfolio Assistant</title>
+    <!-- viewport-fit=cover lets the layout use the safe areas around notches and home bars. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090b19" />
+    <meta name="color-scheme" content="dark" />
+    <title>Jotabot</title>
     <!-- Runtime config: loaded before the app, set per environment at container start. -->
     <script src="/config.js"></script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
