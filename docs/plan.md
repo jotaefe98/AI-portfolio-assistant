@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.11
+- **Version:** 1.13
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -77,14 +77,14 @@ Find the right chunks for a question.
 - **Topics:** Retrieval, Multi-tenancy.
 - **Done when:** the eval set passes at an agreed hit rate.
 
-### 8. Grounded answers with audience context — `in progress`
+### 8. Grounded answers with audience context — `done`
 The core use case: ask a question, get a cited JSON answer.
 - Prompt built from base rules + tenant and user notes + retrieved chunks + history.
 - Schema-validated answers; citations must point to retrieved chunks; repair or refuse on failure.
 - **Topics:** LLM gateway, Audience context.
 - **Done when:** the ask endpoint returns valid cited answers, and tests show notes are never revealed.
 
-### 9. Access, limits and spend breakers — `todo`
+### 9. Access, limits and spend breakers — `done`
 Only invited people get in, and nobody can run up the bill.
 - Magic-link login for allowlisted emails; session fixes the tenant.
 - Admin CLI: add tenant, add user, set notes, archive tenant.
@@ -129,3 +129,5 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.9** (2026-12-12): step 5 done, step 6 in progress.
 - **1.10** (2026-12-12): step 6 done, step 7 in progress.
 - **1.11** (2026-12-12): step 7 done, step 8 in progress.
+- **1.12** (2026-12-12): step 8 done, step 9 in progress.
+- **1.13** (2026-12-12): step 9 done. Login links are sent by Juan himself (no email provider).

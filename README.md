@@ -41,7 +41,22 @@ docker compose up --build
 ```
 
 Then open <http://localhost:5173>: it shows the backend and the database as ok. The API is on
-<http://localhost:8000> (`/health`, `/health/ready`).
+<http://localhost:8000> (`/health`, `/health/ready`, and `/api/login`, `/api/me`, `/api/ask`,
+`/api/logout`, which need a login).
+
+Access is by invitation: add a person to a company (tenant), then create a one-time login
+link and send it to them yourself. The examples are fictional:
+
+```bash
+docker compose run --rm admin user add alex@example.test --tenant "Example Co" --name Alex --note "Engineering manager."
+```
+
+```bash
+docker compose run --rm admin login-link alex@example.test
+```
+
+Other access commands: `tenant note`, `user note`, `tenant archive` (ends access at once).
+Rate limits and spend caps come from `LIMIT_*` env vars (see `.env.example`).
 
 ## Working on it
 

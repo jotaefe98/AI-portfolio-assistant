@@ -1,7 +1,7 @@
 # 0014. Core data model
 
 - **Status:** Proposed
-- **Version:** 1.2
+- **Version:** 1.3
 - **Date:** 2026-12-12
 
 ## Context
@@ -13,6 +13,11 @@ Core entities and relationships:
 
 - **tenants:** one per company or hiring process. Holds the tenant context note (look for *Audience context*) and a status (active, archived).
 - **allowed_users:** belongs to one tenant. Holds the email, display name, user context note (look for *Audience context*) and an access expiry.
+- **login_tokens:** one-time login links of a user. Only the token's hash is stored, with
+  an expiry and when it was used (look for *Security*).
+- **auth_sessions:** login sessions of a user, also stored as a token hash, with an expiry
+  and when they ended. Neither table has a tenant: the user's tenant is looked up through
+  the user, on every request.
 - **documents:** source material. Either shared (no tenant) or owned by one tenant (look for *Multi-tenancy*).
   It has a kind: career, project, job ad or company. This generalises the brainstorm's
   `projects` table: a project is one kind of document.

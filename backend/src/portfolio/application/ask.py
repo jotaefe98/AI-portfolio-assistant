@@ -4,6 +4,7 @@ import logging
 from dataclasses import dataclass
 from uuid import UUID
 
+from portfolio.application.limits import CheckLimits
 from portfolio.application.model_gateway import ModelGateway
 from portfolio.application.ports import AudienceDirectory, ChatHistory, ChatSessionRepository
 from portfolio.application.retrieve import RetrieveChunks
@@ -17,7 +18,7 @@ from portfolio.domain.answers import (
 from portfolio.domain.model_usage import CallContext, ChatMessage, ChatRequest
 from portfolio.domain.prompting import Turn, build_messages, repair_messages
 from portfolio.domain.retrieval import RetrievedChunk
-from portfolio.domain.tenancy import TenantScope, UserNotInTenant
+from portfolio.domain.tenancy import Asker, UserNotInTenant
 
 log = logging.getLogger(__name__)
 
@@ -29,14 +30,6 @@ FALLBACK = "I could not put together a reliable, sourced answer to that. Try rep
 
 class SessionNotFound(Exception):
     """The session does not exist, or belongs to someone else: the two look the same."""
-
-
-@dataclass(frozen=True, slots=True)
-class Asker:
-    """The logged-in user. Comes from authentication, never from the request body."""
-
-    scope: TenantScope
-    user_id: UUID
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +47,7 @@ class AskQuestion:
         audiences: AudienceDirectory,
         sessions: ChatSessionRepository,
         history: ChatHistory,
+        limits: CheckLimits,
     ) -> None:
         self._candidate = candidate
         self._gateway = gateway
@@ -61,6 +55,7 @@ class AskQuestion:
         self._audiences = audiences
         self._sessions = sessions
         self._history = history
+        self._limits = limits
 
     async def execute(
         self, asker: Asker, question: str, session_id: UUID | None = None
@@ -72,6 +67,8 @@ class AskQuestion:
         audience = await self._audiences.get(scope, asker.user_id)
         if audience is None:
             raise UserNotInTenant(str(asker.user_id))
+        # Before anything that costs money: the question's embedding is its first model call.
+        await self._limits.execute(asker)
 
         if session_id is None:
             session = await self._sessions.start(scope, asker.user_id)

@@ -1,7 +1,7 @@
 # 0008. Multi-tenancy: one tenant per company, plus a shared corpus
 
 - **Status:** Proposed
-- **Version:** 1.3
+- **Version:** 1.4
 - **Date:** 2026-12-12
 
 ## Context
@@ -52,6 +52,13 @@ value (access control, enterprise security reviews), so the system should show i
   in queries and RLS policies, and avoids a fake tenant that every user would need access to.
 - **No tenancy, one deployment per company.** It is more to run, and it would not show the skill.
 
+- **Crossing the boundary on purpose.** A few reads must happen before the tenant is known
+  or across all tenants: redeeming a login link, recognising a login session, and summing
+  spend for the global cap (look for *Security*). Each is a narrow database function owned
+  by the owner role (`SECURITY DEFINER`) that returns only its one answer: a user and tenant
+  for a valid token hash, or a single total. The API's role has no access to the token
+  tables themselves.
+
 ## Consequences
 - Every new table/query must carry a tenant scope, and reviews should check this.
 - Tests must include "tenant A cannot see tenant B's documents, sessions or notes" and
@@ -59,7 +66,3 @@ value (access control, enterprise security reviews), so the system should show i
 
 ## Open questions
 - Whether Juan himself gets an "owner" tenant for testing and demos.
-- Two reads must cross the tenant boundary on purpose (look for *Security*): finding a user
-  by email at login, before the tenant is known, and summing spend across all tenants for
-  the global cap. Plan: one narrow database function for each, owned by the owner role,
-  returning only that one answer.
