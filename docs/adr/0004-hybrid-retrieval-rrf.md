@@ -1,7 +1,7 @@
 # 0004. Custom hybrid retrieval with Reciprocal Rank Fusion
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -25,7 +25,21 @@ Build our own retrieval pipeline:
    - Documents and queries are embedded with different task types (look for *LLM gateway*).
 2. **Query:** search only the shared corpus plus the asker's own tenant (look for *Multi-tenancy*), and run in parallel (a) cosine-similarity search on pgvector and (b) `tsvector` full-text search (`ts_rank`).
 3. **Fuse** the two ranked lists with Reciprocal Rank Fusion: `score = Σ 1 / (k + rank)`, with k = 60.
-4. Pass the top-N chunks, with their IDs, to the LLM as context for cited answers (look for *LLM gateway*).
+   Each search contributes its top 20 candidates. Keyword search matches *any* of the
+   question's words (stop words dropped, English stemming), ranked by `ts_rank`: requiring
+   every word would find almost nothing for questions in natural language.
+4. Pass the top-N chunks (6), with their IDs, to the LLM as context for cited answers (look for *LLM gateway*).
+5. **Evaluate** with an eval set of questions, each with the document and phrase that must
+   come back. The bar: hybrid search finds the right chunk in its top 5 (hit@5) for at least
+   **90%** of questions. The admin CLI runs it (`eval-retrieval`) and also reports hit@1 and
+   each search alone, so the effect of fusion is measured, not assumed.
+
+**First measurement** (fictional example documents, 14 questions, 17 chunks): hit@5 is 100%
+for hybrid and for meaning-only search, 86% for keywords only. At hit@1, meaning-only (79%)
+beats hybrid (71%): on paraphrased questions keyword matches add noise, and this tiny corpus
+has few cases where meaning search misses. Fusion is kept as decided, because exact names and
+tools are most portfolio questions; it is re-measured on the real content, where weighting the
+two searches is the first thing to try.
 
 ## Alternatives considered
 - **Vector-only.** It is simpler, but weak on names, acronyms and tech terms, which make up most portfolio questions.
@@ -37,4 +51,5 @@ Build our own retrieval pipeline:
 - We own chunking, which affects quality, so it needs an evaluation set.
 
 ## Open questions
-- A small retrieval eval set (question → expected chunks) to tune k and top-N.
+- Re-run the eval on the real career content, with more exact-term questions, before tuning
+  k, top-N or per-search weights.
