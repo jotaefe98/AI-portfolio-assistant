@@ -1,0 +1,25 @@
+# 0009. Testing strategy by hexagonal layer
+
+- **Status:** Proposed
+- **Version:** 1.0
+- **Date:** 2026-12-12
+
+## Context
+Hexagonal architecture makes most logic testable without infrastructure. Code is
+largely written with agentic tools, so tests are how changes get verified.
+
+## Decision
+Target mix: **~70% unit, ~25% integration, ~5% manual end-to-end smoke test.**
+- **Unit:** domain + application use cases with in-memory fake adapters. No network, no DB.
+- **Integration:** each adapter against the real thing it wraps: a real Postgres with pgvector
+  in a container, the HTTP API through the framework's test client, and the LLM adapter with a
+  stubbed HTTP layer.
+- **E2E smoke:** a manual checklist after each deploy (log in, ask a question, check citations, check the usage row).
+
+## Alternatives considered
+- **Mostly E2E tests.** They are slow and flaky, and they need real LLM calls (cost, non-determinism).
+
+## Consequences
+- Fakes must be kept in sync with port contracts. Consider shared contract tests that
+  run against both the fake and the real adapter.
+- Retrieval quality needs its own eval set (look for *Retrieval*); unit tests do not cover it.

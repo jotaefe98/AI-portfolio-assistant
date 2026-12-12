@@ -1,0 +1,35 @@
+# 0014. Core data model
+
+- **Status:** Proposed
+- **Version:** 1.0
+- **Date:** 2026-12-12
+
+## Context
+Several decisions shape the data (look for *Multi-tenancy*, *Audience context*, *Retrieval*
+and *Telemetry*). They need one place where the entities and their relationships are described.
+
+## Decision
+Core entities and relationships:
+
+- **tenants:** one per company or hiring process. Holds the tenant context note (look for *Audience context*) and a status (active, archived).
+- **allowed_users:** belongs to one tenant. Holds the email, display name, user context note (look for *Audience context*) and an access expiry.
+- **documents:** source material. Either shared (no tenant) or owned by one tenant (look for *Multi-tenancy*).
+  It has a kind: career, project, job ad or company. This generalises the brainstorm's
+  `projects` table: a project is one kind of document.
+- **document_chunks:** belong to a document. Hold the text, its embedding and its full-text
+  index (look for *Retrieval*). They carry the document's tenant scope so retrieval can filter without a join.
+- **chat_sessions:** belong to a user and a tenant.
+- **chat_messages:** belong to a session.
+- **llm_usage_logs:** one per model call, linked to the session and tenant. Fields as in the *Telemetry* ADR.
+
+This doc describes entities and relationships, not every column. The database
+migrations are the source of truth for columns and types.
+
+## Alternatives considered
+- **Listing every column here.** It would go out of date with each migration.
+
+## Consequences
+- A new entity or a changed relationship means updating this doc. Adding a column does not.
+
+## Open questions
+- Whether chat messages store the citations they showed (useful for review and evals).

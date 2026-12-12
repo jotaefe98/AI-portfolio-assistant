@@ -1,2 +1,40 @@
+# --- Private material: never commit (look for *Repository hygiene*) ---
 _private/
+CLAUDE.local.md
+.claude/settings.local.json
+
+# --- Secrets and environment ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*credentials*.json
+*service-account*.json
+*-sa-key*.json
+.secrets/
+
+# --- Terraform (state and variable files can hold secrets) ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfplan
+
+# --- Data that may contain real users' content ---
+*.dump
+*.sql.gz
+*.sqlite
+*.db
+
+# --- OS / editor ---
 .DS_Store
