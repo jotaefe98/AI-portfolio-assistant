@@ -52,7 +52,8 @@ pip install pre-commit && pre-commit install
 ```
 
 Backend checks (needs [uv](https://docs.astral.sh/uv/)), from `backend/`. Integration tests need
-`TEST_DATABASE_URL` (see `.env.example`) and the compose database running:
+`TEST_DATABASE_URL` and `TEST_MIGRATION_DATABASE_URL` (see `.env.example`) and the compose
+database running:
 
 ```bash
 uv run ruff check . && uv run mypy && uv run pytest

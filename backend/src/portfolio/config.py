@@ -2,25 +2,30 @@
 
 from typing import Annotated, Literal
 
-from pydantic import Field, PostgresDsn, field_validator
+from pydantic import AfterValidator, Field, PostgresDsn, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
+def _require_async_driver(url: PostgresDsn) -> PostgresDsn:
+    if url.scheme != "postgresql+asyncpg":
+        raise ValueError("must start with postgresql+asyncpg://")
+    return url
+
+
+# A Postgres URL that uses the async driver the app is built on.
+AsyncPostgresDsn = Annotated[PostgresDsn, AfterValidator(_require_async_driver)]
+
+
 class Settings(BaseSettings):
+    """Configuration of the API process."""
+
     model_config = SettingsConfigDict(frozen=True)
 
-    database_url: PostgresDsn
+    database_url: AsyncPostgresDsn
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     # Comma-separated list of frontend origins allowed to call the API from a browser.
     cors_allowed_origins: Annotated[tuple[str, ...], NoDecode] = ()
-
-    @field_validator("database_url")
-    @classmethod
-    def _require_async_driver(cls, value: PostgresDsn) -> PostgresDsn:
-        if value.scheme != "postgresql+asyncpg":
-            raise ValueError("DATABASE_URL must start with postgresql+asyncpg://")
-        return value
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
@@ -28,3 +33,11 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return tuple(origin.strip() for origin in value.split(",") if origin.strip())
         return value
+
+
+class MigrationSettings(BaseSettings):
+    """Configuration of the migration process. It connects as the table owner."""
+
+    model_config = SettingsConfigDict(frozen=True)
+
+    migration_database_url: AsyncPostgresDsn
