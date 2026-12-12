@@ -1,0 +1,19 @@
+{
+  "about": "Retrieval eval set for the fictional example documents, asked as the fictional tenant Example Co (it sees the shared documents plus its own job ad). Each case passes if one of the top chunks comes from `source` and contains `contains`. A mix of exact-term questions (names, tools) and paraphrases that share few words with the text.",
+  "cases": [
+    {"question": "Has Sam worked with XLIFF files?", "source": "career.md", "contains": "XLIFF"},
+    {"question": "How did Sam make the tracking API faster?", "source": "career.md", "contains": "read replicas"},
+    {"question": "What is the p95 latency of the shipment-tracking service?", "source": "career.md", "contains": "180 ms"},
+    {"question": "Which orchestration tools did Sam use for batch jobs?", "source": "career.md", "contains": "Airflow"},
+    {"question": "How did Sam stop bad partner data from breaking the nightly loads?", "source": "career.md", "contains": "data contracts"},
+    {"question": "Does Sam know infrastructure as code?", "source": "career.md", "contains": "Terraform"},
+    {"question": "Tell me about the courier routing side project.", "source": "projects/route-planner.md", "contains": "routing engine"},
+    {"question": "How much driving did the pilot save?", "source": "projects/route-planner.md", "contains": "14 percent"},
+    {"question": "Which database extension handled geographic data?", "source": "projects/route-planner.md", "contains": "PostGIS"},
+    {"question": "How were help-centre articles searched by the assistant?", "source": "projects/support-assistant.md", "contains": "hybrid search"},
+    {"question": "How was spending on the language model kept under control?", "source": "projects/support-assistant.md", "contains": "spend cap"},
+    {"question": "How much did each answered question cost?", "source": "projects/support-assistant.md", "contains": "one cent"},
+    {"question": "What does Example Co want in a candidate?", "source": "job-ad.md", "contains": "Strong Python"},
+    {"question": "Which apps would this role build APIs for?", "source": "job-ad.md", "contains": "dispatcher"}
+  ]
+}

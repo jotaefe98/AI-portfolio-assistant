@@ -89,3 +89,29 @@ async def test_the_cost_context_must_match_the_scope() -> None:
 
 def test_queries_are_embedded_as_queries() -> None:
     assert EmbeddingPurpose.QUERY.value == "query"
+
+
+def test_an_eval_case_hits_only_with_the_right_source_and_phrase() -> None:
+    from portfolio.domain.evaluation import EvalCase
+
+    right = RetrievedChunk(uuid4(), uuid4(), "T", "career.md", "Worked with XLIFF files.")
+    wrong_source = RetrievedChunk(uuid4(), uuid4(), "T", "other.md", "XLIFF too.")
+    case = EvalCase(question="q", source="career.md", contains="xliff")
+    assert case.is_hit([wrong_source, right])
+    assert not case.is_hit([wrong_source])
+    assert not case.is_hit([A, B, C, D, wrong_source, right], at=5)
+
+
+def test_the_report_counts_hits_at_each_depth() -> None:
+    from portfolio.domain.evaluation import CaseResult, EvalCase, EvalReport
+
+    case = EvalCase(question="q", source="s", contains="c")
+    report = EvalReport(
+        results=(
+            CaseResult(case, hybrid=1, meaning_only=2, keywords_only=None),
+            CaseResult(case, hybrid=4, meaning_only=1, keywords_only=7),
+        )
+    )
+    assert report.hit_rate("hybrid", at=1) == 0.5
+    assert report.hit_rate("hybrid", at=5) == 1.0
+    assert report.hit_rate("keywords_only", at=5) == 0.0
