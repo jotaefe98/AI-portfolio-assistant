@@ -21,6 +21,16 @@ services:
       timeout: 3s
       retries: 15
 
+  # One-off admin process: brings the schema up to date, then exits.
+  migrate:
+    build: ./backend
+    command: ["python", "-m", "portfolio.migrate", "upgrade"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://portfolio_owner:owner-local@db:5432/portfolio
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
     build: ./backend
     environment:
@@ -36,8 +46,8 @@ services:
       timeout: 3s
       retries: 15
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build: ./frontend
