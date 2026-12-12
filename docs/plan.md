@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.12
+- **Version:** 1.13
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -84,7 +84,7 @@ The core use case: ask a question, get a cited JSON answer.
 - **Topics:** LLM gateway, Audience context.
 - **Done when:** the ask endpoint returns valid cited answers, and tests show notes are never revealed.
 
-### 9. Access, limits and spend breakers — `in progress`
+### 9. Access, limits and spend breakers — `done`
 Only invited people get in, and nobody can run up the bill.
 - Magic-link login for allowlisted emails; session fixes the tenant.
 - Admin CLI: add tenant, add user, set notes, archive tenant.
@@ -130,3 +130,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.10** (2026-12-12): step 6 done, step 7 in progress.
 - **1.11** (2026-12-12): step 7 done, step 8 in progress.
 - **1.12** (2026-12-12): step 8 done, step 9 in progress.
+- **1.13** (2026-12-12): step 9 done. Login links are sent by Juan himself (no email provider).
