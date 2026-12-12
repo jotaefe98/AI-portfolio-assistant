@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -35,13 +35,46 @@ the same idea on the frontend means one mental model for the whole system.
   response against a schema before it reaches the app, and turn HTTP statuses into domain
   errors: not logged in, limit reached (with the server's message), unavailable, invalid
   request. Nothing above the adapters knows about status codes or JSON.
+- **The assistant is called Jotabot.** With no profile pictures anywhere, the name (and a
+  small wordmark) is its identity in the header, on Home and in the browser tab.
+- **Screens:**
+  - **Login:** where the link lands. "Signing you in", then Home. A used or expired link
+    says to ask Juan for a new one; visiting without a link says the assistant is
+    invitation-only.
+  - **Home:** a welcome card with the person's name and company, suggested questions
+    (a curated list for now), and the most recent chats.
+  - **Chat:**
+    - Questions on the right, answers on the left, no avatars.
+    - Numbered source pills under each answer open the document title and the exact
+      quote. "Not in my sources" answers look muted; a "low confidence" tag appears only
+      when it applies.
+    - A copy action on answers; a thinking indicator while waiting.
+    - A pill composer pinned at the bottom, with the line "Answers come only from the
+      candidate's documents, always with sources."
+    - Limits and outages show as a banner above the composer.
+  - **Chats:** every past conversation, titled by its first question (no model call).
+  - **Settings:** account (name and company, read only), how Jotabot is built (links to
+    the public repo), what is stored and why, and log out.
+- **Navigation:** New chat, Home, Chats, Settings. A bottom bar on phones (hidden inside a
+  chat, with a back arrow) and a slim left rail on larger screens. More items may come.
 - **Mobile first.** Styles start from a phone screen and add layout for larger ones.
   On a phone, sources open in a bottom sheet; on a large screen, in a side panel. The
   composer stays pinned above the keyboard and clear of the device's safe areas.
 - **Look and feel.** A small in-house design system (`ui/design`) built on design tokens
-  (colour, spacing, radius, motion) as CSS variables. Dark by default, with a light theme
-  for devices that prefer it. Motion is subtle and switched off for people who ask their
-  device to reduce motion.
+  (colour, spacing, radius, motion) as CSS variables:
+  - **Dark only.** No light theme and no theme switch.
+  - **Colour:** a deep navy base, dark navy-grey surfaces, one blue for actions (send,
+    links, focus) and a periwinkle-to-violet gradient as the only other strong colour.
+    The same palette on every screen size.
+  - **The chat sits on a soft gradient background** (navy into violet, with a glow), with
+    the person's own messages as gradient bubbles and answers on dark surfaces.
+  - **Shapes:** large rounded cards, pill buttons and chips (outlined; filled when
+    chosen), one font, generous spacing.
+  - **Motion** is subtle (answers fade in, sheets slide) and switched off for people who
+    ask their device to reduce motion.
+- **Left out on purpose:** voice and attachments, chat search, renaming or deleting chats,
+  regenerating answers (it costs a model call), thumbs up or down (nowhere to store them
+  yet), and installing as an app. Each can come later.
 - **Accessible by default.** Keyboard reachable, visible focus, new answers announced to
   screen readers, and colour contrast checked against WCAG AA.
 - **Libraries, each for one job:**
@@ -79,11 +112,15 @@ the same idea on the frontend means one mental model for the whole system.
   checked, and the code reads the same way as the backend.
 - New API calls start as a port and an adapter, then a hook, then UI. Small overhead, easy
   to review.
+- Past chats need the API to list a person's conversations and return one with its
+  messages, and answers must keep their sources so a reopened chat still shows them
+  (look for *Data model*).
 - The login cookie is SameSite=Lax, so the frontend and the API must be served from the
   same site in every environment. Locally both are on `localhost`. For the cloud, look for
   *Infrastructure*.
 
 ## Open questions
+- Suggested questions tailored to each company instead of one curated list.
 - A "how this answer was made" drawer (sources found, model, tokens and cost per answer)
   would show off the system. It needs the API to return that data first.
 - Whether to add end-to-end tests at a phone screen size in CI, and when.

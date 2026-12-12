@@ -95,6 +95,8 @@ Only invited people get in, and nobody can run up the bill.
 ### 10. Chat interface — `in progress`
 What the hiring team actually sees.
 - Login page, chat view, citations shown and linkable, clear limit/error messages.
+- Home (suggested questions, recent chats), past chats, settings. The API lists and
+  reopens conversations, and answers keep their sources.
 - **Topics:** Frontend architecture, LLM gateway (answer schema), Security.
 - **Done when:** an allowlisted user can log in and hold a cited conversation locally.
 
@@ -131,4 +133,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.11** (2026-12-12): step 7 done, step 8 in progress.
 - **1.12** (2026-12-12): step 8 done, step 9 in progress.
 - **1.13** (2026-12-12): step 9 done. Login links are sent by Juan himself (no email provider).
-- **1.14** (2026-12-12): step 10 in progress; frontend architecture decided.
+- **1.14** (2026-12-12): step 10 in progress; frontend architecture and design decided.
