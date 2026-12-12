@@ -1,7 +1,7 @@
 # 0007. Passwordless allowlist auth, rate limits and spend circuit breakers
 
 - **Status:** Proposed
-- **Version:** 2.1
+- **Version:** 2.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -49,6 +49,10 @@ wallet with no lock on it.
   room. When one is reached the API answers 429 with a clear message, and no model call is
   made. A question in flight can go over a spend cap by its own cost (a fraction of a cent);
   the next one is refused.
+- **Visible to each person:** Settings shows their own questions today and this minute and
+  the cost of their answers today, each against its limit, with the time the daily counts
+  reset (`GET /api/usage`). Company and global budgets are not shown: they would reveal
+  other people's activity.
 - **Starting values** (env vars, so they change without a release): 5 questions a minute and
   60 a day per user; $0.50 per user a day, $2 per tenant a day, $5 a day and $30 a month
   overall. They are deliberately low for a small audience; raise them when real usage says so.

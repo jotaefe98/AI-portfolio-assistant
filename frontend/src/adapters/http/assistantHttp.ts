@@ -29,6 +29,16 @@ const message = z.object({
   citations: z.array(citation).default([]),
 })
 
+const usageResponse = z.object({
+  questions_last_minute: z.number(),
+  questions_per_minute: z.number(),
+  questions_today: z.number(),
+  questions_per_day: z.number(),
+  spend_today_usd: z.number(),
+  daily_spend_limit_usd: z.number(),
+  resets_at: z.string(),
+})
+
 const chatResponse = z.object({ id: z.string(), title: z.string(), messages: z.array(message) })
 
 function toSource(c: z.infer<typeof citation>): Source {
@@ -75,6 +85,18 @@ export function createAssistantHttp(client: HttpClient): AssistantPort {
         signal,
       })
       return { id: body.id, title: body.title, messages: body.messages.map(toMessage) }
+    },
+    async usage(signal) {
+      const body = await client.request('GET', '/api/usage', { schema: usageResponse, signal })
+      return {
+        questionsLastMinute: body.questions_last_minute,
+        questionsPerMinute: body.questions_per_minute,
+        questionsToday: body.questions_today,
+        questionsPerDay: body.questions_per_day,
+        spendTodayUsd: body.spend_today_usd,
+        dailySpendLimitUsd: body.daily_spend_limit_usd,
+        resetsAt: new Date(body.resets_at),
+      }
     },
   }
 }

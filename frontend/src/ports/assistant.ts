@@ -1,4 +1,5 @@
 import type { Asked, Chat, ChatSummary } from '../domain/conversation'
+import type { Usage } from '../domain/usage'
 
 export interface AssistantPort {
   /** Asks a question; without a chat id it starts a new chat. */
@@ -7,4 +8,6 @@ export interface AssistantPort {
   chats(signal?: AbortSignal): Promise<ChatSummary[]>
   /** One chat with every message. Fails as 'not-found' if it is not theirs. */
   chat(id: string, signal?: AbortSignal): Promise<Chat>
+  /** The person's own questions and spend today, against their limits. */
+  usage(signal?: AbortSignal): Promise<Usage>
 }
