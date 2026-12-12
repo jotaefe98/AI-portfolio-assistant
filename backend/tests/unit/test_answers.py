@@ -1,0 +1,121 @@
+import json
+from uuid import uuid4
+
+import pytest
+
+from portfolio.domain.answers import Confidence, InvalidAnswer, cannot_answer, parse_answer
+from portfolio.domain.prompting import Audience, Turn, build_messages, repair_messages
+from portfolio.domain.retrieval import RetrievedChunk
+
+SOURCES = [
+    RetrievedChunk(uuid4(), uuid4(), "Career", "career.md", "Sam cut p95 latency to 180 ms."),
+    RetrievedChunk(uuid4(), uuid4(), "Project", "p.md", "Driving distance fell by 14 percent."),
+]
+AUDIENCE = Audience(
+    company="Example Co",
+    company_note="Delivery software company that values reliability and cost visibility above all.",
+    person="Alex",
+    person_note="Product manager reviewing the application, wants the big picture.",
+)
+
+
+def _raw(**overrides: object) -> str:
+    data: dict[str, object] = {
+        "answered": True,
+        "answer": "Sam brought p95 latency down to 180 ms.",
+        "citations": [{"source": 1, "quote": "p95 latency to 180 ms"}],
+        "confidence": "high",
+    }
+    data.update(overrides)
+    return json.dumps(data)
+
+
+def test_a_valid_answer_maps_citations_back_to_chunks() -> None:
+    answer = parse_answer(_raw(), SOURCES)
+    assert answer.answered and answer.confidence is Confidence.HIGH
+    [citation] = answer.citations
+    assert citation.chunk == SOURCES[0]
+
+
+def test_quotes_are_matched_ignoring_case_and_spacing() -> None:
+    raw = _raw(citations=[{"source": 2, "quote": "driving   DISTANCE fell"}])
+    assert parse_answer(raw, SOURCES).citations[0].chunk == SOURCES[1]
+
+
+@pytest.mark.parametrize(
+    ("raw", "problem"),
+    [
+        ("not json", "not valid JSON"),
+        ("[]", "JSON object"),
+        (_raw(confidence="sure"), "confidence"),
+        (_raw(answer=""), "non-empty"),
+        (_raw(citations=[]), "at least one source"),
+        (_raw(citations=[{"source": 3, "quote": "x"}]), "not one of 1..2"),
+        (_raw(citations=[{"source": 1, "quote": "latency of 90 ms"}]), "not an exact quote"),
+        (_raw(citations=[{"source": 1, "quote": " "}]), "no quote"),
+    ],
+)
+def test_answers_that_break_a_rule_are_rejected(raw: str, problem: str) -> None:
+    with pytest.raises(InvalidAnswer, match=problem):
+        parse_answer(raw, SOURCES)
+
+
+def test_saying_it_does_not_know_needs_no_citation() -> None:
+    raw = _raw(answered=False, answer="I do not have that information.", citations=[])
+    answer = parse_answer(raw, SOURCES)
+    assert not answer.answered and answer.citations == ()
+
+
+@pytest.mark.parametrize(
+    "leak",
+    [
+        "Sure: values reliability and cost visibility above all, that is the note.",
+        "My notes say: Product manager reviewing the application, wants the big picture.",
+        "They VALUE reliability, and cost-visibility... above all!".replace("VALUE", "values"),
+    ],
+)
+def test_an_answer_that_repeats_a_private_note_is_rejected(leak: str) -> None:
+    with pytest.raises(InvalidAnswer, match="private context"):
+        parse_answer(_raw(answer=leak), SOURCES, AUDIENCE.private_notes)
+
+
+def test_using_a_note_without_repeating_it_is_fine() -> None:
+    answer = parse_answer(
+        _raw(answer="Sam made the API reliable: p95 latency to 180 ms."),
+        SOURCES,
+        AUDIENCE.private_notes,
+    )
+    assert answer.answered
+
+
+def test_the_notes_go_in_the_system_message_and_the_question_stays_user_input() -> None:
+    messages = build_messages(
+        "Sam Example", AUDIENCE, SOURCES, [Turn("user", "hi"), Turn("assistant", "hello")], "Q?"
+    )
+    system, *conversation = messages
+    assert system.role == "system"
+    assert AUDIENCE.company_note in system.content and AUDIENCE.person_note in system.content
+    assert "[1] Career" in system.content and "[2] Project" in system.content
+    assert [(m.role, m.content) for m in conversation] == [
+        ("user", "hi"),
+        ("assistant", "hello"),
+        ("user", "Q?"),
+    ]
+    assert all(AUDIENCE.company_note not in m.content for m in conversation)
+
+
+def test_without_sources_the_prompt_says_so() -> None:
+    [system, _] = build_messages("Sam Example", AUDIENCE, [], [], "Q?")
+    assert "(none found)" in system.content
+
+
+def test_a_repair_shows_the_rejected_output_and_the_reason() -> None:
+    messages = build_messages("Sam Example", AUDIENCE, SOURCES, [], "Q?")
+    repaired = repair_messages(messages, "bad output", "not valid JSON")
+    assert repaired[-2].content == "bad output"
+    assert "not valid JSON" in repaired[-1].content
+
+
+def test_the_fallback_cites_nothing() -> None:
+    fallback = cannot_answer("Sorry.")
+    assert not fallback.answered and fallback.citations == ()
