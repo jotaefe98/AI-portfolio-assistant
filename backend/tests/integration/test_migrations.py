@@ -1,7 +1,7 @@
 """Migrations against a real Postgres, connected as the table owner.
 
 Needs TEST_MIGRATION_DATABASE_URL (the owner role) and TEST_DATABASE_URL (the API's role).
-Leaves the database at the latest version, so other integration tests can use it.
+Wipes the test database and leaves it at the latest version, so other tests can use it.
 """
 
 import asyncio

@@ -6,16 +6,18 @@ tenants, each with one user, and they are deleted afterwards.
 """
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import delete, insert
+from alembic import command
+from sqlalchemy import delete, insert, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from portfolio.adapters.outbound.db import tables
 from portfolio.domain.tenancy import TenantScope
+from portfolio.migrate import alembic_config
 
 OWNER_URL = os.environ.get("TEST_MIGRATION_DATABASE_URL")
 APP_URL = os.environ.get("TEST_DATABASE_URL")
@@ -31,6 +33,22 @@ class ExampleTenant:
 class TwoTenants:
     a: ExampleTenant
     b: ExampleTenant
+
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_test_database() -> Iterator[None]:
+    """Brings the test database to the latest migration before any integration test.
+
+    Some tests wipe the database (the migration round trip), so they only run against a
+    database whose name ends in _test: never the one holding local development data.
+    """
+    for name, url in (("TEST_MIGRATION_DATABASE_URL", OWNER_URL), ("TEST_DATABASE_URL", APP_URL)):
+        database = make_url(url).database if url else None
+        if url and not (database or "").endswith("_test"):
+            pytest.exit(f"{name} must point to a database whose name ends in _test", returncode=2)
+    if OWNER_URL:
+        command.upgrade(alembic_config(OWNER_URL), "head")
+    yield
 
 
 @pytest.fixture
