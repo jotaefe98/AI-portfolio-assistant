@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.5
+- **Version:** 1.6
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -44,7 +44,7 @@ The smallest thing that runs end to end locally, with the final shape.
 - **Topics:** Hexagonal architecture, Twelve-factor, Datastore.
 - **Done when:** `docker compose up` shows the frontend talking to the backend and the DB.
 
-### 3. CI pipeline (checks only) — `in progress`
+### 3. CI pipeline (checks only) — `done`
 Every PR is checked before merge; deploy comes later.
 - Path-filtered jobs: lint, type-check, unit and integration tests, secret scan, image build, PR-title check.
 - **Topics:** CI/CD, Testing.
@@ -123,3 +123,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.3** (2026-12-12): step 2 in progress.
 - **1.4** (2026-12-12): step 2 done.
 - **1.5** (2026-12-12): step 3 in progress.
+- **1.6** (2026-12-12): step 3 done.
