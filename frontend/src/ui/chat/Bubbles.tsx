@@ -1,0 +1,88 @@
+import { motion } from 'motion/react'
+import { useState } from 'react'
+import type { Answer, Source } from '../../domain/conversation'
+import type { MessageView } from '../../hooks/useConversation'
+import { cx } from '../design/cx'
+import { Icon } from '../design/Icon'
+
+const appear = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] as const },
+}
+
+export function QuestionBubble({ message }: { message: MessageView }) {
+  return (
+    <motion.div {...appear} className="flex flex-col items-end gap-1">
+      <p
+        className={cx(
+          'bg-brand-gradient max-w-[85%] rounded-bubble rounded-br-md px-4 py-3 whitespace-pre-wrap text-white shadow-lg shadow-violet/20',
+          message.delivery === 'sending' && 'opacity-80',
+          message.delivery === 'failed' && 'opacity-50',
+        )}
+      >
+        {message.text}
+      </p>
+      {message.delivery === 'failed' && <span className="text-xs text-danger">Not sent</span>}
+    </motion.div>
+  )
+}
+
+interface AnswerBubbleProps {
+  answer: Answer
+  onOpenSource: (source: Source, number: number) => void
+}
+
+export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    await navigator.clipboard?.writeText(answer.text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <motion.article {...appear} className="flex max-w-[92%] flex-col gap-2 md:max-w-[85%]">
+      <div
+        className={cx(
+          'rounded-bubble rounded-bl-md px-4 py-3 ring-1',
+          answer.answered ? 'bg-ink-850/90 ring-line/70' : 'bg-ink-900/70 text-fg-muted ring-line/40',
+        )}
+      >
+        {!answer.answered && (
+          <p className="mb-1 text-xs font-medium tracking-wide text-fg-subtle uppercase">
+            Not in the documents
+          </p>
+        )}
+        <p className="leading-relaxed whitespace-pre-wrap">{answer.text}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 pl-1">
+        {answer.sources.map((source, index) => (
+          <button
+            key={`${source.chunkId}-${index}`}
+            type="button"
+            onClick={() => onOpenSource(source, index + 1)}
+            className="inline-flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-xs text-fg-muted ring-1 ring-fg-subtle/50 transition-colors hover:bg-ink-800 hover:text-fg"
+            aria-label={`Source ${index + 1}: ${source.documentTitle}`}
+          >
+            <span className="grid size-5 place-items-center rounded-full bg-ink-700 text-[0.7rem] font-semibold text-fg">
+              {index + 1}
+            </span>
+            <span className="max-w-40 truncate">{source.documentTitle}</span>
+          </button>
+        ))}
+        {answer.answered && answer.confidence === 'low' && (
+          <span className="rounded-full bg-warn/10 px-2.5 py-1 text-xs text-warn">Low confidence</span>
+        )}
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label={copied ? 'Copied' : 'Copy answer'}
+          className="grid size-8 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-ink-800 hover:text-fg"
+        >
+          <Icon name={copied ? 'check' : 'copy'} className="size-4" />
+        </button>
+      </div>
+    </motion.article>
+  )
+}
