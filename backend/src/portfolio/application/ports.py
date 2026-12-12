@@ -102,3 +102,13 @@ class DocumentWriter(Protocol):
     ) -> UUID:
         """Creates or updates the document and replaces all its chunks, atomically."""
         ...
+
+
+class TenantDirectory(Protocol):
+    """Creates and finds tenants. Admin CLI only: the API cannot write tenants."""
+
+    async def create(self, name: str, context_note: str) -> TenantScope: ...
+
+    async def find_by_name(self, name: str) -> TenantScope | None: ...
+
+    async def list_names(self) -> list[str]: ...
