@@ -1,7 +1,7 @@
 # 0014. Core data model
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -18,12 +18,15 @@ Core entities and relationships:
   `projects` table: a project is one kind of document.
 - **document_chunks:** belong to a document. Hold the text, its embedding and its full-text
   index (look for *Retrieval*). They carry the document's tenant scope so retrieval can filter without a join.
-- **chat_sessions:** belong to a user and a tenant.
-- **chat_messages:** belong to a session.
-- **llm_usage_logs:** one per model call, linked to the session and tenant. Fields as in the *Telemetry* ADR.
+- **chat_sessions:** belong to a user and that user's tenant.
+- **chat_messages:** belong to a session, and carry its tenant.
+- **llm_usage_logs:** one per model call, linked to the session, user and tenant. Fields as in
+  the *Telemetry* ADR. The tenant is empty for calls made for shared content (e.g. embedding
+  career documents). Logs outlive the tenant, user and session they describe (look for
+  *Multi-tenancy*).
 
 This doc describes entities and relationships, not every column. The database
-migrations are the source of truth for columns and types.
+migrations are the source of truth for columns and types (look for *Datastore*).
 
 ## Alternatives considered
 - **Listing every column here.** It would go out of date with each migration.

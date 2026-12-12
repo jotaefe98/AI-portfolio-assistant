@@ -1,7 +1,7 @@
 # 0009. Testing strategy by hexagonal layer
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -14,6 +14,8 @@ Target mix: **~70% unit, ~25% integration, ~5% manual end-to-end smoke test.**
 - **Integration:** each adapter against the real thing it wraps: a real Postgres with pgvector
   in a container, the HTTP API through the framework's test client, and the LLM adapter with a
   stubbed HTTP layer.
+  Database tests connect like production: example data is created as the table owner, and
+  the code under test runs as the API's role, so Row-Level Security applies to it.
 - **E2E smoke:** a manual checklist after each deploy (log in, ask a question, check citations, check the usage row).
 
 ## Alternatives considered
