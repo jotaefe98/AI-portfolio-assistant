@@ -1,8 +1,10 @@
 """In-memory fakes of the ports, for unit tests."""
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from portfolio.domain.chat import ChatSession
 from portfolio.domain.ingestion import Chunk, SourceDocument
 from portfolio.domain.model_usage import (
     ChatCompletion,
@@ -11,6 +13,7 @@ from portfolio.domain.model_usage import (
     Embeddings,
     ModelUsage,
 )
+from portfolio.domain.prompting import Audience, Turn
 from portfolio.domain.retrieval import RetrievedChunk
 from portfolio.domain.tenancy import TenantScope
 
@@ -135,3 +138,56 @@ class FakeChunkSearch:
     async def by_keywords(self, scope: TenantScope, query: str, limit: int) -> list[RetrievedChunk]:
         self.scopes.append(scope)
         return self._by_keywords[:limit]
+
+
+class ScriptedChatProvider:
+    """Replies with the given texts in order, one per call; records every request."""
+
+    def __init__(self, *replies: str, model: str = "fake-chat") -> None:
+        self.model = model
+        self._replies = list(replies)
+        self.requests: list[ChatRequest] = []
+
+    async def complete(self, request: ChatRequest) -> ChatCompletion:
+        self.requests.append(request)
+        return ChatCompletion(self._replies.pop(0), prompt_tokens=100, completion_tokens=20)
+
+
+class FakeAudienceDirectory:
+    def __init__(self, audiences: dict[tuple[UUID, UUID], Audience]) -> None:
+        self._audiences = audiences
+
+    async def get(self, scope: TenantScope, user_id: UUID) -> Audience | None:
+        return self._audiences.get((scope.tenant_id, user_id))
+
+
+class FakeChatSessions:
+    def __init__(self) -> None:
+        self.sessions: dict[UUID, ChatSession] = {}
+
+    async def start(self, scope: TenantScope, user_id: UUID) -> ChatSession:
+        session = ChatSession(uuid4(), scope.tenant_id, user_id, datetime.now(UTC))
+        self.sessions[session.id] = session
+        return session
+
+    async def list_for_user(self, scope: TenantScope, user_id: UUID) -> list[ChatSession]:
+        return [
+            s
+            for s in self.sessions.values()
+            if (s.tenant_id, s.user_id) == (scope.tenant_id, user_id)
+        ]
+
+    async def get(self, scope: TenantScope, session_id: UUID) -> ChatSession | None:
+        session = self.sessions.get(session_id)
+        return session if session and session.tenant_id == scope.tenant_id else None
+
+
+class FakeChatHistory:
+    def __init__(self) -> None:
+        self.turns: dict[UUID, list[Turn]] = {}
+
+    async def recent(self, scope: TenantScope, session_id: UUID, limit: int) -> list[Turn]:
+        return self.turns.get(session_id, [])[-limit:]
+
+    async def append(self, scope: TenantScope, session_id: UUID, turn: Turn) -> None:
+        self.turns.setdefault(session_id, []).append(turn)

@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.10
+- **Version:** 1.11
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -70,14 +70,14 @@ scope for this plan: Juan provides it; this step only builds the pipeline (teste
 - **Topics:** Retrieval, Data model.
 - **Done when:** a fictional shared document and a fictional tenant's job ad are ingested and visible in the DB.
 
-### 7. Hybrid retrieval — `in progress`
+### 7. Hybrid retrieval — `done`
 Find the right chunks for a question.
 - Vector search + full-text search, fused with RRF, scoped by tenant.
 - A small eval set (question → expected chunks).
 - **Topics:** Retrieval, Multi-tenancy.
 - **Done when:** the eval set passes at an agreed hit rate.
 
-### 8. Grounded answers with audience context — `todo`
+### 8. Grounded answers with audience context — `in progress`
 The core use case: ask a question, get a cited JSON answer.
 - Prompt built from base rules + tenant and user notes + retrieved chunks + history.
 - Schema-validated answers; citations must point to retrieved chunks; repair or refuse on failure.
@@ -128,3 +128,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.8** (2026-12-12): step 4 done, step 5 in progress.
 - **1.9** (2026-12-12): step 5 done, step 6 in progress.
 - **1.10** (2026-12-12): step 6 done, step 7 in progress.
+- **1.11** (2026-12-12): step 7 done, step 8 in progress.

@@ -1,7 +1,7 @@
 # 0007. Passwordless allowlist auth, rate limits and spend circuit breakers
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -12,6 +12,9 @@ wallet with no lock on it.
 ## Decision
 - **Auth:** passwordless (magic link by email) and only for emails in `allowed_users`.
   Unknown emails get the same generic response (no account enumeration).
+- **No endpoint that costs money is served without a login method.** The ask endpoint is
+  only mounted when the app is given a way to identify the user; the tenant and user come
+  from that identity, never from the request body.
 - **Each allowed user belongs to one tenant (company).** Logging in fixes the tenant for the
   whole session; it is never taken from the request body. Access can expire
   (`expires_at`) and ends when the tenant is archived (look for *Multi-tenancy*).

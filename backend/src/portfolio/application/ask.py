@@ -1,0 +1,118 @@
+"""Use case: answer one question with a grounded, cited answer, tailored to the asker."""
+
+import logging
+from dataclasses import dataclass
+from uuid import UUID
+
+from portfolio.application.model_gateway import ModelGateway
+from portfolio.application.ports import AudienceDirectory, ChatHistory, ChatSessionRepository
+from portfolio.application.retrieve import RetrieveChunks
+from portfolio.domain.answers import (
+    ANSWER_SCHEMA,
+    Answer,
+    InvalidAnswer,
+    cannot_answer,
+    parse_answer,
+)
+from portfolio.domain.model_usage import CallContext, ChatMessage, ChatRequest
+from portfolio.domain.prompting import Turn, build_messages, repair_messages
+from portfolio.domain.retrieval import RetrievedChunk
+from portfolio.domain.tenancy import TenantScope, UserNotInTenant
+
+log = logging.getLogger(__name__)
+
+MAX_QUESTION_CHARS = 1_000
+# Earlier messages sent with each question: enough for follow-ups, bounded in cost.
+HISTORY_TURNS = 6
+FALLBACK = "I could not put together a reliable, sourced answer to that. Try rephrasing it."
+
+
+class SessionNotFound(Exception):
+    """The session does not exist, or belongs to someone else: the two look the same."""
+
+
+@dataclass(frozen=True, slots=True)
+class Asker:
+    """The logged-in user. Comes from authentication, never from the request body."""
+
+    scope: TenantScope
+    user_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
+class AskResult:
+    session_id: UUID
+    answer: Answer
+
+
+class AskQuestion:
+    def __init__(
+        self,
+        candidate: str,
+        gateway: ModelGateway,
+        retrieve: RetrieveChunks,
+        audiences: AudienceDirectory,
+        sessions: ChatSessionRepository,
+        history: ChatHistory,
+    ) -> None:
+        self._candidate = candidate
+        self._gateway = gateway
+        self._retrieve = retrieve
+        self._audiences = audiences
+        self._sessions = sessions
+        self._history = history
+
+    async def execute(
+        self, asker: Asker, question: str, session_id: UUID | None = None
+    ) -> AskResult:
+        question = question.strip()
+        if not question or len(question) > MAX_QUESTION_CHARS:
+            raise ValueError(f"the question must have 1 to {MAX_QUESTION_CHARS} characters")
+        scope = asker.scope
+        audience = await self._audiences.get(scope, asker.user_id)
+        if audience is None:
+            raise UserNotInTenant(str(asker.user_id))
+
+        if session_id is None:
+            session = await self._sessions.start(scope, asker.user_id)
+        else:
+            found = await self._sessions.get(scope, session_id)
+            if found is None or found.user_id != asker.user_id:
+                raise SessionNotFound(str(session_id))
+            session = found
+
+        context = CallContext(scope.tenant_id, user_id=asker.user_id, session_id=session.id)
+        history = await self._history.recent(scope, session.id, HISTORY_TURNS)
+        retrieval = await self._retrieve.execute(scope, question, context)
+        sources = [ranked.chunk for ranked in retrieval.chunks]
+        messages = build_messages(self._candidate, audience, sources, history, question)
+        answer = await self._grounded_answer(context, messages, sources, audience.private_notes)
+
+        await self._history.append(scope, session.id, Turn("user", question))
+        await self._history.append(scope, session.id, Turn("assistant", answer.text))
+        return AskResult(session_id=session.id, answer=answer)
+
+    async def _grounded_answer(
+        self,
+        context: CallContext,
+        messages: tuple[ChatMessage, ...],
+        sources: list[RetrievedChunk],
+        private_notes: tuple[str, ...],
+    ) -> Answer:
+        """One try, one repair, then a safe fallback: never an ungrounded answer."""
+        first = await self._gateway.chat(context, _request(messages))
+        try:
+            return parse_answer(first.text, sources, private_notes)
+        except InvalidAnswer as problem:
+            log.warning("answer_rejected", extra={"problem": str(problem), "attempt": 1})
+            retry = repair_messages(messages, first.text, str(problem))
+            second = await self._gateway.chat(context, _request(retry))
+            try:
+                return parse_answer(second.text, sources, private_notes)
+            except InvalidAnswer as again:
+                log.warning("answer_rejected", extra={"problem": str(again), "attempt": 2})
+                return cannot_answer(FALLBACK)
+
+
+def _request(messages: tuple[ChatMessage, ...]) -> ChatRequest:
+    return ChatRequest(messages=messages, response_schema=ANSWER_SCHEMA)
