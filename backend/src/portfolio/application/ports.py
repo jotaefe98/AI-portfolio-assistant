@@ -14,6 +14,7 @@ from portfolio.domain.model_usage import (
     Embeddings,
     ModelUsage,
 )
+from portfolio.domain.prompting import Audience, Turn
 from portfolio.domain.retrieval import RetrievedChunk
 from portfolio.domain.tenancy import TenantScope
 
@@ -50,6 +51,10 @@ class ChatSessionRepository(Protocol):
 
     async def list_for_user(self, scope: TenantScope, user_id: UUID) -> list[ChatSession]:
         """The user's sessions, newest first. Empty for a user of another tenant."""
+        ...
+
+    async def get(self, scope: TenantScope, session_id: UUID) -> ChatSession | None:
+        """None if it does not exist or belongs to another tenant: the two look the same."""
         ...
 
 
@@ -126,4 +131,22 @@ class ChunkSearch(Protocol):
 
     async def by_keywords(self, scope: TenantScope, query: str, limit: int) -> list[RetrievedChunk]:
         """Full-text matches (English stemming), best first. Empty if no word matches."""
+        ...
+
+
+class ChatHistory(Protocol):
+    """The messages of a chat session, inside one tenant."""
+
+    async def recent(self, scope: TenantScope, session_id: UUID, limit: int) -> list[Turn]:
+        """The last `limit` messages, oldest first."""
+        ...
+
+    async def append(self, scope: TenantScope, session_id: UUID, turn: Turn) -> None: ...
+
+
+class AudienceDirectory(Protocol):
+    """Who is asking: company and person, with their private context notes."""
+
+    async def get(self, scope: TenantScope, user_id: UUID) -> Audience | None:
+        """None if the user does not exist in the scoped tenant."""
         ...

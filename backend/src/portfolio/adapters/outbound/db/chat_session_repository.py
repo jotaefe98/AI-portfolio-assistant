@@ -48,3 +48,13 @@ class PostgresChatSessionRepository:
         async with tenant_transaction(self._engine, scope) as connection:
             rows = (await connection.execute(query)).all()
         return [ChatSession(**row._asdict()) for row in rows]
+
+    async def get(self, scope: TenantScope, session_id: UUID) -> ChatSession | None:
+        query = (
+            select(*_COLUMNS)
+            .where(chat_sessions.c.tenant_id == scope.tenant_id)
+            .where(chat_sessions.c.id == session_id)
+        )
+        async with tenant_transaction(self._engine, scope) as connection:
+            row = (await connection.execute(query)).one_or_none()
+        return ChatSession(**row._asdict()) if row else None
