@@ -136,13 +136,20 @@
   }
 }
 
+/* Tune the light here: how long one lap takes, and how long the light is (in percent of
+   the whole border, 1 to 99). */
+:root {
+  --border-light-duration: 1.4s;
+  --border-light-length: 14;
+}
+
 @utility border-light {
   fill: none;
   stroke: rgb(255 255 255 / 0.95);
   stroke-width: 1.5px;
   stroke-linecap: round;
-  stroke-dasharray: 14 86;
-  animation: border-light 1.4s linear forwards;
+  stroke-dasharray: var(--border-light-length) calc(100 - var(--border-light-length));
+  animation: border-light var(--border-light-duration) linear forwards;
 }
 
 @utility border-light-glow {
