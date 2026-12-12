@@ -13,15 +13,25 @@ interface ComposerProps {
 /** The question box, pinned at the bottom. Enter sends; Shift+Enter adds a line. */
 export function Composer({ onSend, disabled = false }: ComposerProps) {
   const [text, setText] = useState('')
-  // While the box waits unfocused, a light runs around its border now and then; each
-  // change of `lap` replays it. Typing in the box stops it.
+  // While the box waits unfocused, a light runs around its border: first after a short
+  // delay, then now and then; each change of `lap` replays it. Focusing the box stops it
+  // and clears the last lap, so clicking away starts the count again from zero.
   const [lap, setLap] = useState(0)
   const [focused, setFocused] = useState(false)
   useEffect(() => {
     if (focused) return
-    const every = timeToken('--border-light-interval', 5000)
-    const timer = setInterval(() => setLap((n) => n + 1), every)
-    return () => clearInterval(timer)
+    const delay = timeToken('--border-light-delay', 5000)
+    const every = timeToken('--border-light-interval', 15000)
+    const next = () => setLap((n) => n + 1)
+    let repeat: ReturnType<typeof setInterval> | undefined
+    const first = setTimeout(() => {
+      next()
+      repeat = setInterval(next, every)
+    }, delay)
+    return () => {
+      clearTimeout(first)
+      clearInterval(repeat)
+    }
   }, [focused])
   const sendable = canSend(text) && !disabled
 
@@ -49,7 +59,10 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true)
+            setLap(0)
+          }}
           onBlur={() => setFocused(false)}
           enterKeyHint="send"
           placeholder="Ask about the candidate…"

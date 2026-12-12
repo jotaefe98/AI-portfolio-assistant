@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.5
+- **Version:** 1.6
 - **Date:** 2026-12-12
 
 ## Context
@@ -51,7 +51,8 @@ the same idea on the frontend means one mental model for the whole system.
     - A copy action on answers; a thinking indicator while waiting.
     - A pill composer pinned at the bottom, with the line "Answers come only from the
       candidate's documents, always with sources." While it is not focused, a short white
-      light runs around its outline every few seconds, at one speed and length.
+      light runs around its outline (first after a few seconds, then now and then), at one
+      speed and length.
     - Limits and outages show as a banner above the composer.
   - **Settings:** account (name and company, read only), how Jotabot is built (links to
     the public repo), what is stored and why, and log out.

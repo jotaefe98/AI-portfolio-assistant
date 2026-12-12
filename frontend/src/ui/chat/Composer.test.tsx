@@ -37,24 +37,32 @@ describe('Composer', () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 
-  it('runs the border light every few seconds while unfocused, and never while typing', () => {
+  it('runs the border light 5 s after the box is left, then every 15 s, never while typing', () => {
     vi.useFakeTimers()
     try {
       const { box } = setup()
-      expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
-      act(() => vi.advanceTimersByTime(5000))
-      const first = screen.getByTestId('border-light')
-      act(() => vi.advanceTimersByTime(5000))
-      expect(screen.getByTestId('border-light')).not.toBe(first)
+      const light = () => screen.queryByTestId('border-light')
+      act(() => vi.advanceTimersByTime(4900))
+      expect(light()).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(100))
+      const first = light()
+      expect(first).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(14900))
+      expect(light()).toBe(first)
+      act(() => vi.advanceTimersByTime(100))
+      expect(light()).not.toBe(first)
 
       fireEvent.focus(box)
-      expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
-      act(() => vi.advanceTimersByTime(15000))
-      expect(screen.queryByTestId('border-light')).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(30000))
+      expect(light()).not.toBeInTheDocument()
 
+      // Clicking away starts the count again: nothing at once, the first lap after 5 s.
       fireEvent.blur(box)
-      act(() => vi.advanceTimersByTime(5000))
-      expect(screen.getByTestId('border-light')).toBeInTheDocument()
+      expect(light()).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(4900))
+      expect(light()).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(100))
+      expect(light()).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }

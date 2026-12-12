@@ -136,12 +136,15 @@
   }
 }
 
-/* Tune the light here:
-   - interval: how often a lap starts while the question box is not focused;
+/* Tune the light here. The timer starts when the question box is not focused (on load, or
+   when you click away) and stops while it is:
+   - delay: when the first lap runs;
+   - interval: how often it runs after that;
    - duration: how long one lap takes;
    - length: how long the light is, in percent of the whole border (1 to 99). */
 :root {
-  --border-light-interval: 5s;
+  --border-light-delay: 5s;
+  --border-light-interval: 15s;
   --border-light-duration: 1s;
   --border-light-length: 14;
 }
