@@ -15,7 +15,7 @@ from portfolio.domain.model_usage import (
 )
 from portfolio.domain.prompting import Audience, Turn
 from portfolio.domain.retrieval import RetrievedChunk
-from portfolio.domain.tenancy import TenantScope
+from portfolio.domain.tenancy import Asker, TenantScope
 
 
 class FakeProbe:
@@ -191,3 +191,25 @@ class FakeChatHistory:
 
     async def append(self, scope: TenantScope, session_id: UUID, turn: Turn) -> None:
         self.turns.setdefault(session_id, []).append(turn)
+
+
+class FakeLoginSessions:
+    """Login links and sessions by token hash, like the database functions."""
+
+    def __init__(self) -> None:
+        self.links: dict[str, Asker] = {}
+        self.sessions: dict[str, Asker] = {}
+
+    async def redeem(
+        self, link_hash: str, session_hash: str, session_expires_at: datetime
+    ) -> Asker | None:
+        asker = self.links.pop(link_hash, None)
+        if asker is not None:
+            self.sessions[session_hash] = asker
+        return asker
+
+    async def resolve(self, session_hash: str) -> Asker | None:
+        return self.sessions.get(session_hash)
+
+    async def end(self, session_hash: str) -> None:
+        self.sessions.pop(session_hash, None)

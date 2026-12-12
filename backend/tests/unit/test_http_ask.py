@@ -4,32 +4,46 @@ import json
 from uuid import uuid4
 
 import pytest
-from fastapi import Request
 from fastapi.testclient import TestClient
 
-from portfolio.adapters.inbound.http.app import build_http_app
+from portfolio.adapters.inbound.http.app import Access, build_http_app
+from portfolio.application.access import Authenticate, LogIn, LogOut
 from portfolio.application.health import CheckReadiness
-from portfolio.domain.tenancy import Asker
-from tests.fakes import FakeChatProvider
-from tests.unit.test_ask import ASKER, CHUNK, GOOD, Harness
+from portfolio.domain.access import hash_token
+from tests.fakes import FakeAudienceDirectory, FakeChatProvider, FakeLoginSessions
+from tests.unit.test_ask import ASKER, AUDIENCE, CHUNK, GOOD, Harness
 
 
 async def _noop() -> None:
     return None
 
 
-def _client(harness: Harness | None, asker: Asker | None = ASKER) -> TestClient:
-    async def authenticate(_: Request) -> Asker | None:
-        return asker
+LINK = "a-login-link-token"
 
+
+def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
+    """A client for the app; with a harness, the ask endpoint and login are served and the
+    client has used its login link (unless logged_in is False)."""
+    sessions = FakeLoginSessions()
+    sessions.links[hash_token(LINK)] = ASKER
+    access = Access(
+        log_in=LogIn(sessions),
+        authenticate=Authenticate(sessions),
+        log_out=LogOut(sessions),
+        audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
+        secure_cookie=False,  # the test client talks plain HTTP
+    )
     app = build_http_app(
         check_readiness=CheckReadiness([]),
         cors_allowed_origins=[],
         on_shutdown=_noop,
+        access=access if harness else None,
         ask=harness.ask if harness else None,
-        authenticate=authenticate if harness else None,
     )
-    return TestClient(app)
+    client = TestClient(app)
+    if harness and logged_in:
+        assert client.post("/api/login", json={"token": LINK}).status_code == 200
+    return client
 
 
 def test_without_a_login_method_the_endpoint_does_not_exist() -> None:
@@ -38,7 +52,7 @@ def test_without_a_login_method_the_endpoint_does_not_exist() -> None:
 
 
 def test_an_anonymous_request_is_refused() -> None:
-    response = _client(Harness(GOOD), asker=None).post("/api/ask", json={"question": "Hi"})
+    response = _client(Harness(GOOD), logged_in=False).post("/api/ask", json={"question": "Hi"})
     assert response.status_code == 401
 
 
@@ -91,3 +105,32 @@ def test_a_model_outage_is_a_clear_503() -> None:
 
 def test_good_answer_fixture_is_valid_json() -> None:
     assert json.loads(GOOD)["answered"] is True
+
+
+def test_a_login_link_sets_an_http_only_session_cookie_and_works_once() -> None:
+    client = _client(Harness(GOOD), logged_in=False)
+    response = client.post("/api/login", json={"token": LINK})
+    assert response.status_code == 200
+    assert response.json() == {"name": "Alex", "company": "Example Co"}
+    cookie = response.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=lax" in cookie
+    assert client.post("/api/login", json={"token": LINK}).status_code == 401
+
+
+def test_me_shows_name_and_company_but_never_the_notes() -> None:
+    body = _client(Harness(GOOD)).get("/api/me").json()
+    assert body == {"name": "Alex", "company": "Example Co"}
+    assert AUDIENCE.company_note not in str(body)
+
+
+def test_logging_out_ends_the_session() -> None:
+    client = _client(Harness(GOOD))
+    assert client.post("/api/logout").status_code == 204
+    assert client.get("/api/me").status_code == 401
+    assert client.post("/api/ask", json={"question": "Hi"}).status_code == 401
+
+
+def test_a_made_up_cookie_is_refused() -> None:
+    client = _client(Harness(GOOD), logged_in=False)
+    client.cookies.set("portfolio_session", "guess")
+    assert client.get("/api/me").status_code == 401
