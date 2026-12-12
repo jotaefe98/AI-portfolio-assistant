@@ -97,6 +97,7 @@ def parse_answer(
       talk, or steering an off-topic request back) states no facts, so it needs none, and it
       is kept short so it cannot carry an uncited answer.
     - Each citation points to a source that was retrieved, and quotes it word for word.
+    - Every link it contains appears in a retrieved source.
     - It does not repeat a private context note (they steer answers, never surface).
     """
     try:
@@ -145,11 +146,21 @@ def parse_answer(
     elif answered and not citations:
         raise InvalidAnswer("an answer must cite at least one source")
 
+    for url in _URL.findall(text):
+        url = url.rstrip(_URL_TRAILING)
+        if not any(url in chunk.content for chunk in sources):
+            raise InvalidAnswer(f"the link {url} is not in the sources; only share links they give")
+
     for note in private_notes:
         if _leaks(note, text):
             raise InvalidAnswer("the answer repeats private context; use it, never quote it")
 
     return Answer(answered, text.strip(), tuple(citations), confidence)
+
+
+# Links in an answer must appear in a retrieved source, so the model cannot invent one.
+_URL = re.compile(r"https?://\S+")
+_URL_TRAILING = ".,;:!?)]}'\"\u00bb\u201d\u2019"  # punctuation that closes a sentence
 
 
 # A note leaks if the answer repeats any run of this many consecutive words from it

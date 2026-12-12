@@ -53,7 +53,8 @@ Rules:
 "answered" to false and say briefly that you do not have that information. Never guess, and \
 never use outside knowledge about {candidate}.
 2. Back every fact with a citation: the source number and a short quote copied word for word \
-from that source.
+from that source. When you mention a project and the sources give its link, write the full \
+link (https://...) so {person} can open it. Never write a link that is not in the sources.
 3. Small talk is welcome (a greeting, thanks, how are you, what can you do): reply briefly and \
 warmly, set "conversational" to true, state no facts about {candidate}, and turn the talk \
 towards {candidate}. Reply to an off-topic request the same way.
