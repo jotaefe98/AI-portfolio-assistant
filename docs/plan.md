@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.8
+- **Version:** 1.9
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -57,13 +57,13 @@ The tables and the rule "shared + your own tenant, never another".
 - **Topics:** Data model, Multi-tenancy.
 - **Done when:** integration tests prove tenant A cannot read tenant B's data and both see the shared corpus.
 
-### 5. Metered model gateway — `in progress`
+### 5. Metered model gateway — `done`
 The only door to any model, and it always logs cost.
 - LLM and embedding ports; LiteLLM adapter; usage logging with a versioned price table.
 - **Topics:** LLM gateway, Telemetry.
 - **Done when:** every model call writes a usage row with tokens, latency and USD cost, and unit tests run with a fake model.
 
-### 6. Ingestion — `todo`
+### 6. Ingestion — `in progress`
 Turn source documents into searchable chunks. Writing the source content itself is out of
 scope for this plan: Juan provides it; this step only builds the pipeline (tested with fictional documents).
 - Admin CLI command to ingest: chunk, embed (through step 5), store.
@@ -126,3 +126,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.6** (2026-12-12): step 3 done.
 - **1.7** (2026-12-12): step 4 in progress.
 - **1.8** (2026-12-12): step 4 done, step 5 in progress.
+- **1.9** (2026-12-12): step 5 done, step 6 in progress.
