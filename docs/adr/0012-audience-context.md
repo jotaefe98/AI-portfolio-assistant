@@ -1,7 +1,7 @@
 # 0012. Audience context: tailoring answers to the company and the person asking
 
 - **Status:** Proposed
-- **Version:** 1.2
+- **Version:** 1.3
 - **Date:** 2026-12-12
 
 ## Context
@@ -22,7 +22,9 @@ it describes.
   application; likely wants the big picture and product judgement more than code detail."*
 
 **How a prompt is built** for every question:
-1. Base instructions (persona, rules, answer schema from the *LLM gateway* ADR).
+1. Base instructions: who is asking (the person's name and company), the topics in scope
+   (the candidate's career and projects, and this assistant's own design), the rules, and
+   the answer schema from the *LLM gateway* ADR.
 2. Tenant note + user note: always injected directly, not retrieved (they are short and
    must always apply).
 3. Retrieved chunks from the shared corpus + this tenant's documents (look for *Retrieval* and *Multi-tenancy*), with

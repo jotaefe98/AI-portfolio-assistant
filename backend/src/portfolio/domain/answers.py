@@ -24,7 +24,14 @@ ANSWER_SCHEMA: MappingProxyType[str, Any] = MappingProxyType(
                 "type": "boolean",
                 "description": "false when the sources do not contain the answer",
             },
-            "answer": {"type": "string"},
+            "conversational": {
+                "type": "boolean",
+                "description": "true for small talk or an off-topic redirect: no facts, no sources",
+            },
+            "answer": {
+                "type": "string",
+                "description": "the reply; its last sentence is a call to action (a question)",
+            },
             "citations": {
                 "type": "array",
                 "items": {
@@ -46,6 +53,10 @@ ANSWER_SCHEMA: MappingProxyType[str, Any] = MappingProxyType(
         "additionalProperties": False,
     }
 )
+
+
+# Long enough for a greeting plus a call to action; too short to smuggle in an uncited answer.
+MAX_CONVERSATIONAL_CHARS = 600
 
 
 class Confidence(StrEnum):
@@ -82,7 +93,9 @@ def parse_answer(
     """Validates the model's JSON against every rule, or raises InvalidAnswer.
 
     - It follows the schema.
-    - An answer that claims something cites at least one source.
+    - An answer that claims something cites at least one source. A conversational reply (small
+      talk, or steering an off-topic request back) states no facts, so it needs none, and it
+      is kept short so it cannot carry an uncited answer.
     - Each citation points to a source that was retrieved, and quotes it word for word.
     - It does not repeat a private context note (they steer answers, never surface).
     """
@@ -94,6 +107,7 @@ def parse_answer(
         raise InvalidAnswer("the output must be a JSON object")
 
     answered = data.get("answered")
+    conversational = data.get("conversational", False)
     text = data.get("answer")
     raw_citations = data.get("citations")
     try:
@@ -102,6 +116,13 @@ def parse_answer(
         raise InvalidAnswer("confidence must be low, medium or high") from None
     if not isinstance(answered, bool) or not isinstance(text, str) or not text.strip():
         raise InvalidAnswer("answered must be a boolean and answer a non-empty string")
+    if not isinstance(conversational, bool):
+        raise InvalidAnswer("conversational must be a boolean")
+    if conversational and len(text) > MAX_CONVERSATIONAL_CHARS:
+        raise InvalidAnswer(
+            f"a conversational reply must be under {MAX_CONVERSATIONAL_CHARS} characters; "
+            "an answer about the candidate needs citations"
+        )
     if not isinstance(raw_citations, list):
         raise InvalidAnswer("citations must be a list")
 
@@ -119,7 +140,9 @@ def parse_answer(
             raise InvalidAnswer(f"the quote for source {number} is not an exact quote from it")
         citations.append(Citation(chunk=chunk, quote=quote.strip()))
 
-    if answered and not citations:
+    if conversational:
+        answered = True  # shown as a normal reply, not as "not in the documents"
+    elif answered and not citations:
         raise InvalidAnswer("an answer must cite at least one source")
 
     for note in private_notes:
