@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.15
+- **Version:** 1.16
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -95,8 +95,8 @@ Only invited people get in, and nobody can run up the bill.
 ### 10. Chat interface — `done`
 What the hiring team actually sees.
 - Login page, chat view, citations shown and linkable, clear limit/error messages.
-- Home (suggested questions, recent chats), past chats, settings. The API lists and
-  reopens conversations, and answers keep their sources.
+- A new chat as the start screen (welcome card, suggested questions), a menu with past
+  chats, settings. The API lists and reopens conversations, and answers keep their sources.
 - **Topics:** Frontend architecture, LLM gateway (answer schema), Security.
 - **Done when:** an allowlisted user can log in and hold a cited conversation locally.
 
@@ -135,3 +135,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.13** (2026-12-12): step 9 done. Login links are sent by Juan himself (no email provider).
 - **1.14** (2026-12-12): step 10 in progress; frontend architecture and design decided.
 - **1.15** (2026-12-12): step 10 done.
+- **1.16** (2026-12-12): step 10 scope reworded: no home page; a new chat is the start screen and a menu drawer holds past chats.

@@ -57,29 +57,6 @@ export function titleFor(question: string, max = 80): string {
   return `${line.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
 }
 
-/** "just now", "5 minutes ago", "yesterday", "3 weeks ago". */
-export function timeAgo(date: Date, now: Date = new Date()): string {
-  const seconds = Math.round((date.getTime() - now.getTime()) / 1000)
-  if (Math.abs(seconds) < 60) return 'just now'
-  const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
-    ['minute', 60],
-    ['hour', 60],
-    ['day', 24],
-    ['week', 7],
-    ['month', 4.35],
-    ['year', 12],
-  ]
-  let value = seconds / 60
-  for (let i = 0; i < units.length; i++) {
-    const [unit] = units[i]
-    const next = units[i + 1]
-    if (!next || Math.abs(value) < next[1]) return format.format(Math.round(value), unit)
-    value /= next[1]
-  }
-  return format.format(Math.round(value), 'year')
-}
-
 /** Questions a hiring team often starts with. Picked by hand; not tailored per company yet. */
 export const SUGGESTED_QUESTIONS = [
   'What has the candidate built with AI in production?',

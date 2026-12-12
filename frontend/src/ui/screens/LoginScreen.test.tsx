@@ -57,7 +57,7 @@ describe('logging in', () => {
 
 describe('the session', () => {
   it('sends someone who is not signed in to the login page', async () => {
-    const { router } = renderRoutes(routes, '/chats', fakePorts({ auth: createFakeAuth() }))
+    const { router } = renderRoutes(routes, '/settings', fakePorts({ auth: createFakeAuth() }))
     expect(await screen.findByText('Jotabot is invitation-only')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
   })

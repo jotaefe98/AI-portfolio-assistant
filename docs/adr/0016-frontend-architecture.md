@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-12-12
 
 ## Context
@@ -36,14 +36,14 @@ the same idea on the frontend means one mental model for the whole system.
   errors: not logged in, limit reached (with the server's message), unavailable, invalid
   request. Nothing above the adapters knows about status codes or JSON.
 - **The assistant is called Jotabot.** With no profile pictures anywhere, the name (and a
-  small wordmark) is its identity in the header, on Home and in the browser tab.
+  small wordmark) is its identity in the header, in the menu and in the browser tab.
 - **Screens:**
-  - **Login:** where the link lands. "Signing you in", then Home. A used or expired link
+  - **Login:** where the link lands. "Signing you in", then a new chat. A used or expired link
     says to ask Juan for a new one; visiting without a link says the assistant is
     invitation-only.
-  - **Home:** a welcome card with the person's name and company, suggested questions
-    (a curated list for now), and the most recent chats.
-  - **Chat:**
+  - **Chat** (also the start screen; there is no separate home page):
+    - A new chat shows a welcome card with the person's name and company, then "What
+      would you like to know?" and suggested questions (a curated list for now).
     - Questions on the right, answers on the left, no avatars.
     - Numbered source pills under each answer open the document title and the exact
       quote. "Not in my sources" answers look muted; a "low confidence" tag appears only
@@ -52,11 +52,13 @@ the same idea on the frontend means one mental model for the whole system.
     - A pill composer pinned at the bottom, with the line "Answers come only from the
       candidate's documents, always with sources."
     - Limits and outages show as a banner above the composer.
-  - **Chats:** every past conversation, titled by its first question (no model call).
   - **Settings:** account (name and company, read only), how Jotabot is built (links to
     the public repo), what is stored and why, and log out.
-- **Navigation:** New chat, Home, Chats, Settings. A bottom bar on phones (hidden inside a
-  chat, with a back arrow) and a slim left rail on larger screens. More items may come.
+- **Navigation:** one menu, the same on every screen size. A menu button (three lines) at
+  the top left opens a drawer from the left over the current screen, which blurs behind
+  it. The drawer holds New chat at the top, then every past chat (titled by its first
+  question, no model call) in a scrolling list, and the account pinned at the bottom,
+  which opens Settings. No bottom bar or rail: the chat keeps the whole screen.
 - **Mobile first.** Styles start from a phone screen and add layout for larger ones.
   On a phone, sources open in a bottom sheet; on a large screen, in a side panel. The
   composer stays pinned above the keyboard and clear of the device's safe areas.

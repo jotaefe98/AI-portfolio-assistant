@@ -1,9 +1,6 @@
-import { Navigate, type RouteObject } from 'react-router'
-import { AppLayout } from '../ui/layout/AppLayout'
+import { Navigate, Outlet, type RouteObject } from 'react-router'
 import { RequireSession } from '../ui/layout/RequireSession'
 import { ChatRoute } from '../ui/screens/ChatScreen'
-import { ChatsScreen } from '../ui/screens/ChatsScreen'
-import { HomeScreen } from '../ui/screens/HomeScreen'
 import { LoginScreen } from '../ui/screens/LoginScreen'
 import { SettingsScreen } from '../ui/screens/SettingsScreen'
 import { StatusScreen } from '../ui/screens/StatusScreen'
@@ -14,13 +11,13 @@ export const routes: RouteObject[] = [
   {
     element: (
       <RequireSession>
-        <AppLayout />
+        <Outlet />
       </RequireSession>
     ),
     children: [
-      { index: true, element: <HomeScreen /> },
-      { path: 'chat/:chatId?', element: <ChatRoute /> },
-      { path: 'chats', element: <ChatsScreen /> },
+      // A new chat is the start screen.
+      { index: true, element: <ChatRoute /> },
+      { path: 'chat/:chatId', element: <ChatRoute /> },
       { path: 'settings', element: <SettingsScreen /> },
     ],
   },

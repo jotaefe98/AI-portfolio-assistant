@@ -1,22 +1,23 @@
-import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useConversation } from '../../hooks/useConversation'
+import { useSession } from '../../hooks/useSession'
 import { Banner } from '../design/Banner'
 import { Button } from '../design/Button'
+import { Card } from '../design/Card'
 import { ThinkingDots } from '../design/ThinkingDots'
 import { Wordmark } from '../design/Wordmark'
 import { Composer } from '../chat/Composer'
 import { MessageList } from '../chat/MessageList'
 import { SuggestedQuestions } from '../chat/SuggestedQuestions'
+import { TopBar } from '../layout/TopBar'
 
 /** Carried when a new chat gets its id, so the same screen stays on (no re-mount). */
 interface ChatLocationState {
-  question?: string
   screenKey?: string
 }
 
 /**
- * `/chat` starts a new chat; `/chat/:chatId` continues one. Each new chat gets a fresh
+ * `/` starts a new chat; `/chat/:chatId` continues one. Each new chat gets a fresh
  * screen, so "New chat" from inside a chat really starts over.
  */
 export function ChatRoute() {
@@ -24,6 +25,31 @@ export function ChatRoute() {
   const location = useLocation()
   const state = location.state as ChatLocationState | null
   return <ChatScreen key={state?.screenKey ?? chatId ?? location.key} chatId={chatId} />
+}
+
+function Welcome({ onPick }: { onPick: (question: string) => void }) {
+  const session = useSession()
+  const me = session.status === 'signed-in' ? session.me : null
+  return (
+    <div className="flex flex-col gap-8 pt-2 md:pt-8">
+      <Card tone="gradient" className="p-6 md:p-8">
+        <p className="text-sm text-white/80">{me ? `Hi ${me.name}, from ${me.company}` : 'Welcome'}</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
+          Ask Jotabot about the candidate
+        </h1>
+        <p className="mt-2 max-w-prose text-sm text-white/85">
+          Career, projects and the decisions behind this assistant. Every answer comes from the
+          candidate&apos;s own documents, with its sources.
+        </p>
+      </Card>
+      <section aria-labelledby="suggested" className="flex flex-col gap-3">
+        <h2 id="suggested" className="text-lg font-semibold tracking-tight">
+          What would you like to know?
+        </h2>
+        <SuggestedQuestions onPick={onPick} />
+      </section>
+    </div>
+  )
 }
 
 function ChatScreen({ chatId }: { chatId: string | undefined }) {
@@ -35,28 +61,19 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
     onChatStarted: (id) => navigate(`/chat/${id}`, { replace: true, state: { screenKey } }),
   })
 
-  // A suggested question picked on Home arrives with the navigation: ask it once.
-  const suggested = state?.question
-  const askedSuggestion = useRef(false)
-  const { ask, status } = chat
-  useEffect(() => {
-    if (suggested && status === 'new' && !askedSuggestion.current) {
-      askedSuggestion.current = true
-      ask(suggested)
-    }
-  }, [suggested, status, ask])
-
   const empty = chat.status === 'new' && chat.messages.length === 0 && !chat.thinking
 
   return (
     <div className="bg-chat-backdrop flex h-dvh flex-col">
-      <header className="flex items-center gap-2 border-b border-line/40 px-3 pt-safe pb-3 md:px-6 md:pt-5">
-        <Button variant="ghost" icon="back" aria-label="Back to Home" className="md:hidden" onClick={() => navigate('/')} />
-        <Wordmark compact />
-        <h1 className="min-w-0 flex-1 truncate font-medium">{chat.title ?? 'New chat'}</h1>
-      </header>
+      <TopBar className="border-b border-line/40">
+        {empty ? (
+          <Wordmark />
+        ) : (
+          <h1 className="truncate font-medium">{chat.title ?? 'New chat'}</h1>
+        )}
+      </TopBar>
 
-      <div className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-8">
           {chat.status === 'loading' && (
             <div className="grid place-items-center py-20">
@@ -67,7 +84,7 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
             <div className="py-16 text-center">
               <p className="text-lg font-medium">This conversation could not be found</p>
               <Link to="/" className="mt-3 inline-block text-action-strong hover:underline">
-                Back to Home
+                Start a new chat
               </Link>
             </div>
           )}
@@ -76,17 +93,12 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
               The conversation could not be loaded.
             </Banner>
           )}
-          {empty && (
-            <div className="flex flex-col gap-6 pt-[12dvh]">
-              <h2 className="text-3xl font-semibold tracking-tight">What would you like to know?</h2>
-              <SuggestedQuestions onPick={chat.ask} />
-            </div>
-          )}
+          {empty && <Welcome onPick={chat.ask} />}
           {(chat.status === 'ready' || chat.status === 'new') && (
             <MessageList messages={chat.messages} thinking={chat.thinking} />
           )}
         </div>
-      </div>
+      </main>
 
       <div className="mx-auto w-full max-w-3xl px-3 pb-safe md:px-8 md:pb-6">
         {chat.problem && (

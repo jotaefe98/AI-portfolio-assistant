@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FAKE_ANSWER, createFakeAssistant } from '../../adapters/fake/assistantFake'
 import { routes } from '../../app/routes'
@@ -28,7 +28,7 @@ const PAST_CHAT: Chat = {
 }
 
 describe('chatting', () => {
-  it('asks a suggested question from Home and shows the cited answer', async () => {
+  it('starts on a new chat: asks a suggested question and shows the cited answer', async () => {
     const assistant = createFakeAssistant()
     const { router } = renderRoutes(routes, '/', fakePorts({ assistant }))
     fireEvent.click(await screen.findByRole('button', { name: SUGGESTED_QUESTIONS[0] }))
@@ -39,7 +39,7 @@ describe('chatting', () => {
   })
 
   it('opens a source with its exact quote', async () => {
-    renderRoutes(routes, '/chat')
+    renderRoutes(routes, '/')
     await typeAndSend('How fast is it?')
     fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Route planner' }))
     const panel = await screen.findByRole('dialog')
@@ -80,10 +80,11 @@ describe('chatting', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
-  it('reopens a past chat from the Chats list, showing an unanswered reply as such', async () => {
+  it('reopens a past chat from the menu, showing an unanswered reply as such', async () => {
     const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
-    renderRoutes(routes, '/chats', fakePorts({ assistant }))
-    fireEvent.click(await screen.findByRole('link', { name: /Earlier question/ }))
+    renderRoutes(routes, '/', fakePorts({ assistant }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open menu' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Earlier question' }))
     expect(await screen.findByText('That is not in my documents.')).toBeInTheDocument()
     expect(screen.getByText('Not in the documents')).toBeInTheDocument()
   })
@@ -93,19 +94,13 @@ describe('chatting', () => {
     expect(await screen.findByText('This conversation could not be found')).toBeInTheDocument()
   })
 
-  it('starts over with New chat from inside a chat', async () => {
-    const { router } = renderRoutes(routes, '/chat')
+  it('starts over with New chat from the menu', async () => {
+    renderRoutes(routes, '/')
     await typeAndSend('First?')
     await screen.findByText(FAKE_ANSWER.text)
-    await act(() => router.navigate('/chat'))
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'New chat' }))
     expect(await screen.findByText('What would you like to know?')).toBeInTheDocument()
     expect(screen.queryByText(FAKE_ANSWER.text)).not.toBeInTheDocument()
-  })
-
-  it('lists recent chats on Home', async () => {
-    const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
-    renderRoutes(routes, '/', fakePorts({ assistant }))
-    const list = await screen.findByRole('list', { name: 'Recent chats' })
-    expect(within(list).getByText('Earlier question')).toBeInTheDocument()
   })
 })

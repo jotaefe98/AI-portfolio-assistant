@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
-  home: <path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   chats: (
     <path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 19.8l1.2-4.4A8 8 0 1 1 20.5 11.5z" />
   ),

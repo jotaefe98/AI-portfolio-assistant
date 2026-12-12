@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
+import { TopBar } from './TopBar'
 
-/** A scrolling screen with a title, centred on wide displays. */
+/** A scrolling screen with the top bar and a title, centred on wide displays. */
 export function Page({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 pt-safe md:px-8 md:pt-10">
-      <h1 className="mt-4 mb-6 text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
-      {children}
+    <div className="flex min-h-dvh flex-col">
+      <TopBar>
+        <h1 className="truncate text-lg font-semibold">{title}</h1>
+      </TopBar>
+      <main className="mx-auto w-full max-w-3xl px-5 pt-4 md:px-8">{children}</main>
     </div>
   )
 }
