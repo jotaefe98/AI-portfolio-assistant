@@ -21,7 +21,7 @@ def _client(*, db_healthy: bool) -> TestClient:
 def test_live_never_touches_dependencies() -> None:
     response = _client(db_healthy=False).get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "broken on purpose"}
 
 
 def test_ready_reports_each_dependency() -> None:
