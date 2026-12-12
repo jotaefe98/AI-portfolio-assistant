@@ -1,7 +1,9 @@
+from decimal import Decimal
+
 import pytest
 from pydantic import ValidationError
 
-from portfolio.config import ModelSettings, Settings
+from portfolio.config import AssistantSettings, LimitSettings, ModelSettings, Settings
 
 VALID_URL = "postgresql+asyncpg://user:pw@localhost:5432/app"
 
@@ -38,3 +40,26 @@ def test_missing_model_names_fail_fast(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EMBEDDING_MODEL", "provider/embedding")
     with pytest.raises(ValidationError):
         ModelSettings()
+
+
+def test_the_candidate_name_is_required_and_cookies_are_secure_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CANDIDATE_NAME", raising=False)
+    with pytest.raises(ValidationError):
+        AssistantSettings()
+    monkeypatch.setenv("CANDIDATE_NAME", "Sam Example")
+    assert AssistantSettings().secure_cookie is True
+
+
+def test_limits_have_defaults_and_can_be_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LIMIT_GLOBAL_DAILY_USD", "1.25")
+    limits = LimitSettings().to_limits()
+    assert limits.global_daily_usd == Decimal("1.25")
+    assert limits.questions_per_minute == 5
+
+
+def test_a_zero_spend_cap_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LIMIT_USER_DAILY_USD", "0")
+    with pytest.raises(ValidationError):
+        LimitSettings()
