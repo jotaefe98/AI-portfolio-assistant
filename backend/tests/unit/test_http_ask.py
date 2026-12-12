@@ -11,6 +11,7 @@ from portfolio.adapters.inbound.http.app import Access, build_http_app
 from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
 from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
+from portfolio.application.limits import ShowUsage
 from portfolio.domain.access import hash_token
 from tests.fakes import (
     FakeAudienceDirectory,
@@ -18,7 +19,7 @@ from tests.fakes import (
     FakeLoginSessions,
     FakeUsageCounter,
 )
-from tests.unit.test_ask import ASKER, AUDIENCE, CHUNK, GOOD, Harness
+from tests.unit.test_ask import ASKER, AUDIENCE, CHUNK, GOOD, LIMITS, Harness
 
 
 async def _noop() -> None:
@@ -48,6 +49,7 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         ask=harness.ask if harness else None,
         list_chats=ListChats(harness.sessions) if harness else None,
         open_chat=OpenChat(harness.sessions, harness.history) if harness else None,
+        show_usage=ShowUsage(FakeUsageCounter(questions=2), LIMITS) if harness else None,
     )
     client = TestClient(app)
     if harness and logged_in:
@@ -237,3 +239,19 @@ def test_dev_login_for_an_unknown_person_says_what_to_do() -> None:
     response = _dev_client(enabled=True, email="nobody@example.test").post("/api/dev-login")
     assert response.status_code == 503
     assert "DEV_LOGIN_EMAIL" in response.json()["detail"]
+
+
+def test_usage_needs_a_login_and_shows_the_persons_counts_against_the_limits() -> None:
+    assert _client(Harness(GOOD), logged_in=False).get("/api/usage").status_code == 401
+    body = _client(Harness(GOOD)).get("/api/usage").json()
+    assert body["questions_today"] == 2
+    assert body["questions_per_day"] == LIMITS.questions_per_day
+    assert set(body) == {
+        "questions_last_minute",
+        "questions_per_minute",
+        "questions_today",
+        "questions_per_day",
+        "spend_today_usd",
+        "daily_spend_limit_usd",
+        "resets_at",
+    }

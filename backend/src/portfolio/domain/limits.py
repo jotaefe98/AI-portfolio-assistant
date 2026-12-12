@@ -48,6 +48,20 @@ class Limits:
 
 
 @dataclass(frozen=True, slots=True)
+class PersonalUsage:
+    """One person's own usage against their limits, to show them. Company-wide and global
+    budgets are not included: they would reveal other people's activity."""
+
+    questions_last_minute: int
+    questions_per_minute: int
+    questions_today: int
+    questions_per_day: int
+    spend_today_usd: Decimal
+    daily_spend_limit_usd: Decimal
+    resets_at: datetime  # the next UTC midnight, when the daily counts start again
+
+
+@dataclass(frozen=True, slots=True)
 class UsageSoFar:
     """What has been used already. Days and months are UTC calendar days and months."""
 

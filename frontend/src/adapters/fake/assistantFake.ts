@@ -1,5 +1,6 @@
 import { titleFor, type Answer, type Chat, type ChatSummary } from '../../domain/conversation'
 import { Problem, defaultMessage } from '../../domain/problems'
+import type { Usage } from '../../domain/usage'
 import type { AssistantPort } from '../../ports/assistant'
 
 export interface FakeAssistant extends AssistantPort {
@@ -24,11 +25,22 @@ export const FAKE_ANSWER: Answer = {
   ],
 }
 
+export const FAKE_USAGE: Usage = {
+  questionsLastMinute: 1,
+  questionsPerMinute: 5,
+  questionsToday: 12,
+  questionsPerDay: 60,
+  spendTodayUsd: 0.0042,
+  dailySpendLimitUsd: 0.5,
+  resetsAt: new Date('2026-12-13T00:00:00Z'),
+}
+
 /** An assistant without a backend: answers every question the same way, keeps chats. */
 export function createFakeAssistant({
   answer = FAKE_ANSWER,
   chats = [],
-}: { answer?: Answer; chats?: Chat[] } = {}): FakeAssistant {
+  usage = FAKE_USAGE,
+}: { answer?: Answer; chats?: Chat[]; usage?: Usage } = {}): FakeAssistant {
   const stored = new Map(chats.map((chat) => [chat.id, { ...chat, updatedAt: new Date() }]))
   const asked: FakeAssistant['asked'] = []
   let nextProblem: Problem | null = null
@@ -61,6 +73,9 @@ export function createFakeAssistant({
       const chat = stored.get(id)
       if (!chat) throw new Problem('not-found', defaultMessage('not-found'))
       return { id: chat.id, title: chat.title, messages: chat.messages }
+    },
+    async usage() {
+      return usage
     },
   }
 }

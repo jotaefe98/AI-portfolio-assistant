@@ -25,7 +25,7 @@ from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink,
 from portfolio.application.ask import AskQuestion
 from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
-from portfolio.application.limits import CheckLimits
+from portfolio.application.limits import CheckLimits, ShowUsage
 from portfolio.application.model_gateway import ModelGateway
 from portfolio.application.retrieve import RetrieveChunks
 from portfolio.config import (
@@ -65,6 +65,7 @@ def create_app(
         history=history,
         limits=CheckLimits(PostgresUsageCounter(engine), limits.to_limits()),
     )
+    show_usage = ShowUsage(PostgresUsageCounter(engine), limits.to_limits())
     log_in = LogIn(login_sessions)
     dev_log_in = None
     if dev is not None and dev.enabled and dev.dev_admin_database_url and dev.dev_login_email:
@@ -94,4 +95,5 @@ def create_app(
         ask=ask,
         list_chats=ListChats(sessions),
         open_chat=OpenChat(sessions, history),
+        show_usage=show_usage,
     )

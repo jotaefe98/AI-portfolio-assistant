@@ -5,11 +5,11 @@ from uuid import uuid4
 
 import pytest
 
-from portfolio.application.limits import CheckLimits
+from portfolio.application.limits import CheckLimits, ShowUsage
 from portfolio.domain.limits import Limit, LimitReached, UsageSoFar, Windows, first_limit_reached
 from portfolio.domain.tenancy import Asker, TenantScope
 from tests.fakes import FakeUsageCounter
-from tests.unit.test_ask import LIMITS
+from tests.unit.test_ask import ASKER, LIMITS
 
 ROOM = UsageSoFar(
     questions_last_minute=4,
@@ -60,3 +60,15 @@ async def test_the_check_raises_with_the_reached_limit() -> None:
     with pytest.raises(LimitReached) as reached:
         await check.execute(Asker(TenantScope(uuid4()), uuid4()))
     assert reached.value.limit is Limit.USER_DAILY_SPEND
+
+
+@pytest.mark.anyio
+async def test_usage_shows_only_the_persons_own_numbers_and_when_they_reset() -> None:
+    counter = FakeUsageCounter(questions=3, user_spend=Decimal("0.0042"), tenant_spend=Decimal(9))
+    now = datetime(2026, 12, 12, 15, 30, tzinfo=UTC)
+    used = await ShowUsage(counter, LIMITS, now=lambda: now).execute(ASKER)
+    assert (used.questions_today, used.questions_per_day) == (3, LIMITS.questions_per_day)
+    assert used.questions_per_minute == LIMITS.questions_per_minute
+    assert used.spend_today_usd == Decimal("0.0042")
+    assert used.daily_spend_limit_usd == LIMITS.user_daily_usd
+    assert used.resets_at == datetime(2026, 12, 13, tzinfo=UTC)

@@ -22,6 +22,7 @@ from portfolio.application.access import (
 from portfolio.application.ask import MAX_QUESTION_CHARS, AskQuestion
 from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
+from portfolio.application.limits import ShowUsage
 from portfolio.application.ports import AudienceDirectory
 from portfolio.domain.access import SESSION_LIFETIME, InvalidLogin
 from portfolio.domain.chat import CitedSource, MessageRecord, SessionNotFound
@@ -76,6 +77,16 @@ class CitationResponse(BaseModel):
     document_title: str
     source: str
     quote: str
+
+
+class UsageResponse(BaseModel):
+    questions_last_minute: int
+    questions_per_minute: int
+    questions_today: int
+    questions_per_day: int
+    spend_today_usd: float
+    daily_spend_limit_usd: float
+    resets_at: datetime
 
 
 class ChatSummaryResponse(BaseModel):
@@ -138,6 +149,7 @@ def build_http_app(
     ask: AskQuestion | None = None,
     list_chats: ListChats | None = None,
     open_chat: OpenChat | None = None,
+    show_usage: ShowUsage | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -176,7 +188,25 @@ def build_http_app(
             _add_ask_route(app, ask, current_asker)
         if list_chats is not None and open_chat is not None:
             _add_chat_routes(app, list_chats, open_chat, current_asker)
+        if show_usage is not None:
+            _add_usage_route(app, show_usage, current_asker)
     return app
+
+
+def _add_usage_route(app: FastAPI, show_usage: ShowUsage, current_asker: CurrentAsker) -> None:
+    @app.get("/api/usage", responses={401: {}})
+    async def usage(asker: Annotated[Asker, Depends(current_asker)]) -> UsageResponse:
+        """The person's own questions and spend today, against their limits."""
+        used = await show_usage.execute(asker)
+        return UsageResponse(
+            questions_last_minute=used.questions_last_minute,
+            questions_per_minute=used.questions_per_minute,
+            questions_today=used.questions_today,
+            questions_per_day=used.questions_per_day,
+            spend_today_usd=float(used.spend_today_usd),
+            daily_spend_limit_usd=float(used.daily_spend_limit_usd),
+            resets_at=used.resets_at,
+        )
 
 
 def _add_chat_routes(

@@ -38,6 +38,26 @@ class Turn:
     content: str
 
 
+# A reply this short ("yes please", "tell me more") carries no topic of its own.
+FOLLOW_UP_MAX_WORDS = 8
+# How much of the previous exchange is added to the search text.
+FOLLOW_UP_CONTEXT_CHARS = 1_000
+
+
+def search_text(question: str, history: Sequence[Turn]) -> str:
+    """The text to search the documents with.
+
+    A short follow-up is searched together with the previous exchange, so "yes please"
+    after "Would you like to hear about the stack he used for Velada?" finds the stack.
+    A longer question stands on its own and is searched as it is, so it is not pulled back
+    towards the previous topic.
+    """
+    if len(question.split()) > FOLLOW_UP_MAX_WORDS or not history:
+        return question
+    previous = "\n".join(turn.content for turn in history[-2:])
+    return f"{previous[-FOLLOW_UP_CONTEXT_CHARS:]}\n{question}"
+
+
 _RULES = """\
 You are {candidate}'s portfolio assistant. You are talking with {person} from {company}, who \
 is part of a hiring process and is looking for information about {candidate}.

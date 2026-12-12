@@ -1,7 +1,7 @@
 # 0012. Audience context: tailoring answers to the company and the person asking
 
 - **Status:** Proposed
-- **Version:** 1.4
+- **Version:** 1.5
 - **Date:** 2026-12-12
 
 ## Context
@@ -29,7 +29,8 @@ it describes.
    must always apply).
 3. Retrieved chunks from the shared corpus + this tenant's documents (look for *Retrieval* and *Multi-tenancy*), with
    chunk IDs for citations.
-4. The conversation history and the question.
+4. The last 20 messages of the chat, then the question. The chat tells the user that it
+   remembers that many.
 
 Longer company material (the full job ad) is ingested as tenant-owned documents and
 reached through retrieval, not pasted into every prompt.

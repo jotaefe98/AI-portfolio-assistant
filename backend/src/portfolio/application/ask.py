@@ -17,7 +17,7 @@ from portfolio.domain.answers import (
 )
 from portfolio.domain.chat import AnswerRecord, CitedSource, SessionNotFound
 from portfolio.domain.model_usage import CallContext, ChatMessage, ChatRequest
-from portfolio.domain.prompting import Turn, build_messages, repair_messages
+from portfolio.domain.prompting import Turn, build_messages, repair_messages, search_text
 from portfolio.domain.retrieval import RetrievedChunk
 from portfolio.domain.tenancy import Asker, UserNotInTenant
 
@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 
 MAX_QUESTION_CHARS = 1_000
 # Earlier messages sent with each question: enough for follow-ups, bounded in cost.
-HISTORY_TURNS = 6
+HISTORY_TURNS = 20
 FALLBACK = "I could not put together a reliable, sourced answer to that. Try rephrasing it."
 
 
@@ -77,7 +77,7 @@ class AskQuestion:
 
         context = CallContext(scope.tenant_id, user_id=asker.user_id, session_id=session.id)
         history = await self._history.recent(scope, session.id, HISTORY_TURNS)
-        retrieval = await self._retrieve.execute(scope, question, context)
+        retrieval = await self._retrieve.execute(scope, search_text(question, history), context)
         sources = [ranked.chunk for ranked in retrieval.chunks]
         messages = build_messages(self._candidate, audience, sources, history, question)
         answer = await self._grounded_answer(context, messages, sources, audience.private_notes)
