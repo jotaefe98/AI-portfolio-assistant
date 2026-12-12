@@ -22,6 +22,7 @@ from portfolio.adapters.outbound.llm.litellm_providers import (
 from portfolio.adapters.outbound.llm.prices import PRICE_TABLE
 from portfolio.application.access import Authenticate, LogIn, LogOut
 from portfolio.application.ask import AskQuestion
+from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import CheckLimits
 from portfolio.application.model_gateway import ModelGateway
@@ -44,13 +45,15 @@ def create_app(
     )
     login_sessions = PostgresLoginSessions(engine)
     audiences = PostgresAudienceDirectory(engine)
+    sessions = PostgresChatSessionRepository(engine)
+    history = PostgresChatHistory(engine)
     ask = AskQuestion(
         candidate=assistant.candidate_name,
         gateway=gateway,
         retrieve=RetrieveChunks(gateway, PostgresChunkSearch(engine)),
         audiences=audiences,
-        sessions=PostgresChatSessionRepository(engine),
-        history=PostgresChatHistory(engine),
+        sessions=sessions,
+        history=history,
         limits=CheckLimits(PostgresUsageCounter(engine), limits.to_limits()),
     )
     access = Access(
@@ -66,4 +69,6 @@ def create_app(
         on_shutdown=engine.dispose,
         access=access,
         ask=ask,
+        list_chats=ListChats(sessions),
+        open_chat=OpenChat(sessions, history),
     )

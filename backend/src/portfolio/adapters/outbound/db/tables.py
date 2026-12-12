@@ -21,7 +21,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 
 EMBEDDING_DIMENSIONS = 768
 
@@ -139,6 +139,8 @@ chat_messages = Table(
     Column("tenant_id", UUID(as_uuid=True), nullable=False),
     Column("role", Text, nullable=False),
     Column("content", Text, nullable=False),
+    # Assistant messages only: answered, confidence and the cited sources (a snapshot).
+    Column("answer", JSONB),
     _created_at(),
     ForeignKeyConstraint(
         ["session_id", "tenant_id"],

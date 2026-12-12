@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -11,10 +12,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from portfolio.application.access import Authenticate, LogIn, LogOut
-from portfolio.application.ask import MAX_QUESTION_CHARS, AskQuestion, SessionNotFound
+from portfolio.application.ask import MAX_QUESTION_CHARS, AskQuestion
+from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.ports import AudienceDirectory
 from portfolio.domain.access import SESSION_LIFETIME, InvalidLogin
+from portfolio.domain.chat import CitedSource, MessageRecord, SessionNotFound
 from portfolio.domain.limits import LimitReached
 from portfolio.domain.model_usage import ModelCallFailed
 from portfolio.domain.tenancy import Asker, UserNotInTenant
@@ -66,6 +69,49 @@ class CitationResponse(BaseModel):
     quote: str
 
 
+class ChatSummaryResponse(BaseModel):
+    id: UUID
+    title: str
+    updated_at: datetime
+
+
+class MessageResponse(BaseModel):
+    role: str
+    text: str
+    # Assistant messages only.
+    answered: bool | None = None
+    confidence: str | None = None
+    citations: list[CitationResponse] = []
+
+
+class ChatResponse(BaseModel):
+    id: UUID
+    title: str
+    messages: list[MessageResponse]
+
+
+def _citation(source: CitedSource) -> CitationResponse:
+    return CitationResponse(
+        chunk_id=source.chunk_id,
+        document_title=source.document_title,
+        source=source.source,
+        quote=source.quote,
+    )
+
+
+def _message(record: MessageRecord) -> MessageResponse:
+    answer = record.answer
+    if answer is None:
+        return MessageResponse(role=record.role, text=record.content)
+    return MessageResponse(
+        role=record.role,
+        text=record.content,
+        answered=answer.answered,
+        confidence=answer.confidence.value,
+        citations=[_citation(s) for s in answer.sources],
+    )
+
+
 class AskResponse(BaseModel):
     session_id: UUID
     answered: bool
@@ -81,6 +127,8 @@ def build_http_app(
     on_shutdown: Callable[[], Awaitable[None]],
     access: Access | None = None,
     ask: AskQuestion | None = None,
+    list_chats: ListChats | None = None,
+    open_chat: OpenChat | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -117,7 +165,34 @@ def build_http_app(
         current_asker = _add_access_routes(app, access)
         if ask is not None:
             _add_ask_route(app, ask, current_asker)
+        if list_chats is not None and open_chat is not None:
+            _add_chat_routes(app, list_chats, open_chat, current_asker)
     return app
+
+
+def _add_chat_routes(
+    app: FastAPI, list_chats: ListChats, open_chat: OpenChat, current_asker: CurrentAsker
+) -> None:
+    @app.get("/api/chats", responses={401: {}})
+    async def chats(
+        asker: Annotated[Asker, Depends(current_asker)],
+    ) -> list[ChatSummaryResponse]:
+        """The person's own chats, most recently active first."""
+        return [
+            ChatSummaryResponse(id=c.id, title=c.title, updated_at=c.updated_at)
+            for c in await list_chats.execute(asker)
+        ]
+
+    @app.get("/api/chats/{chat_id}", responses={401: {}, 404: {}})
+    async def chat(chat_id: UUID, asker: Annotated[Asker, Depends(current_asker)]) -> ChatResponse:
+        """One of the person's chats with every message and the sources each answer showed."""
+        try:
+            opened = await open_chat.execute(asker, chat_id)
+        except SessionNotFound:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.") from None
+        return ChatResponse(
+            id=opened.id, title=opened.title, messages=[_message(m) for m in opened.messages]
+        )
 
 
 CurrentAsker = Callable[[Request], Awaitable[Asker]]
