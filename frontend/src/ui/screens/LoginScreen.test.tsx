@@ -74,4 +74,12 @@ describe('the session', () => {
     expect(await screen.findByText('Jotabot is invitation-only')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
   })
+
+  it('signs in by itself in local dev mode, with no link', async () => {
+    const auth = createFakeAuth({ devLogin: true })
+    const { router } = renderRoutes(routes, '/', fakePorts({ auth }))
+    expect(await screen.findByText('Hi Alex, from Example Co')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+    expect(auth.redeemed).toEqual(['dev-login'])
+  })
 })

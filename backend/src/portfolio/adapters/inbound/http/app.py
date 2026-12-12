@@ -11,7 +11,14 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from portfolio.application.access import Authenticate, LogIn, LogOut
+from portfolio.application.access import (
+    Authenticate,
+    DevLogIn,
+    LoggedIn,
+    LogIn,
+    LogOut,
+    UnknownUser,
+)
 from portfolio.application.ask import MAX_QUESTION_CHARS, AskQuestion
 from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
@@ -35,6 +42,8 @@ class Access:
     audiences: AudienceDirectory
     # Send the cookie over HTTPS only. Off only for local development over plain HTTP.
     secure_cookie: bool = True
+    # Local development only: sign in without a link. Without it, the route does not exist.
+    dev_log_in: DevLogIn | None = None
 
 
 class LiveResponse(BaseModel):
@@ -222,6 +231,9 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
                 status.HTTP_401_UNAUTHORIZED,
                 "This login link is not valid. It may have been used or have expired.",
             ) from None
+        return await start_session(logged_in, response)
+
+    async def start_session(logged_in: LoggedIn, response: Response) -> MeResponse:
         response.set_cookie(
             SESSION_COOKIE,
             logged_in.session_token,
@@ -231,6 +243,21 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
             samesite="lax",  # other sites cannot make the browser send it with a POST
         )
         return await me_of(logged_in.asker)
+
+    dev_log_in = access.dev_log_in
+    if dev_log_in is not None:
+
+        @app.post("/api/dev-login", responses={503: {}})
+        async def dev_login(response: Response) -> MeResponse:
+            """Local development only: signs in as the configured person, no link needed."""
+            try:
+                logged_in = await dev_log_in.execute()
+            except UnknownUser:
+                raise HTTPException(
+                    status.HTTP_503_SERVICE_UNAVAILABLE,
+                    "Dev login: no allowed user has DEV_LOGIN_EMAIL. Add one with the admin CLI.",
+                ) from None
+            return await start_session(logged_in, response)
 
     @app.get("/api/me", responses={401: {}})
     async def me(asker: Annotated[Asker, Depends(current_asker)]) -> MeResponse:

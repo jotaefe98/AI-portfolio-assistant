@@ -1,7 +1,7 @@
 # 0007. Passwordless allowlist auth, rate limits and spend circuit breakers
 
 - **Status:** Proposed
-- **Version:** 2.0
+- **Version:** 2.1
 - **Date:** 2026-12-12
 
 ## Context
@@ -33,6 +33,13 @@ wallet with no lock on it.
 - **Juan manages access** with a small admin CLI: add tenants and users (with notes and an
   optional expiry), change notes, archive a tenant, create login links. An admin web page
   can come later.
+- **Dev mode (local only):** with `DEV_LOGIN_EMAIL` set, the API offers one more route that
+  signs the browser in as that person with no link. It issues a fresh login link and
+  redeems it at once, so it runs the same session path as a real login. It needs an owner
+  connection to issue the link, which only the local setup provides. The API refuses to
+  start with it when cookies are HTTPS-only, which every deployed environment uses, and
+  without the setting the route does not exist. The frontend tries it only when its own
+  runtime config turns it on.
 - **Rate limits per user:** questions per minute and per day, counted from the stored
   questions. Every endpoint that costs money needs a login, so the user is the right key.
   Per-IP limits belong at the edge, in front of the app (look for *Infrastructure*).

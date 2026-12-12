@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from portfolio.adapters.inbound.http.app import Access, build_http_app
+from portfolio.adapters.outbound.db.access_admin import PostgresAccessAdmin
 from portfolio.adapters.outbound.db.audience_directory import PostgresAudienceDirectory
 from portfolio.adapters.outbound.db.chat_history import PostgresChatHistory
 from portfolio.adapters.outbound.db.chat_session_repository import (
@@ -20,14 +21,20 @@ from portfolio.adapters.outbound.llm.litellm_providers import (
     LiteLLMEmbeddingProvider,
 )
 from portfolio.adapters.outbound.llm.prices import PRICE_TABLE
-from portfolio.application.access import Authenticate, LogIn, LogOut
+from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
 from portfolio.application.ask import AskQuestion
 from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import CheckLimits
 from portfolio.application.model_gateway import ModelGateway
 from portfolio.application.retrieve import RetrieveChunks
-from portfolio.config import AssistantSettings, LimitSettings, ModelSettings, Settings
+from portfolio.config import (
+    AssistantSettings,
+    DevLoginSettings,
+    LimitSettings,
+    ModelSettings,
+    Settings,
+)
 
 
 def create_app(
@@ -35,8 +42,10 @@ def create_app(
     assistant: AssistantSettings,
     models: ModelSettings,
     limits: LimitSettings,
+    dev: DevLoginSettings | None = None,
 ) -> FastAPI:
     engine = create_async_engine(str(settings.database_url), pool_pre_ping=True)
+    engines = [engine]
     gateway = ModelGateway(
         chat=LiteLLMChatProvider(models.chat_model),
         embeddings=LiteLLMEmbeddingProvider(models.embedding_model, EMBEDDING_DIMENSIONS),
@@ -56,17 +65,31 @@ def create_app(
         history=history,
         limits=CheckLimits(PostgresUsageCounter(engine), limits.to_limits()),
     )
+    log_in = LogIn(login_sessions)
+    dev_log_in = None
+    if dev is not None and dev.enabled and dev.dev_admin_database_url and dev.dev_login_email:
+        # Local development only (see DevLoginSettings): an owner connection to issue links.
+        owner_engine = create_async_engine(str(dev.dev_admin_database_url), pool_pre_ping=True)
+        engines.append(owner_engine)
+        issue = IssueLoginLink(PostgresAccessAdmin(owner_engine))
+        dev_log_in = DevLogIn(issue, log_in, dev.dev_login_email)
+
+    async def dispose_engines() -> None:
+        for each in engines:
+            await each.dispose()
+
     access = Access(
-        log_in=LogIn(login_sessions),
+        log_in=log_in,
         authenticate=Authenticate(login_sessions),
         log_out=LogOut(login_sessions),
         audiences=audiences,
         secure_cookie=assistant.secure_cookie,
+        dev_log_in=dev_log_in,
     )
     return build_http_app(
         check_readiness=CheckReadiness(probes=[PostgresProbe(engine)]),
         cors_allowed_origins=settings.cors_allowed_origins,
-        on_shutdown=engine.dispose,
+        on_shutdown=dispose_engines,
         access=access,
         ask=ask,
         list_chats=ListChats(sessions),

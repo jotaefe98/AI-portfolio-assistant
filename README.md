@@ -57,6 +57,11 @@ docker compose run --rm admin login-link alex@example.test
 ```
 
 Other access commands: `tenant note`, `user note`, `tenant archive` (ends access at once).
+
+**Dev mode:** the local setup opens the app already signed in as `alex@example.test` (add
+that person first, as above), so no login link is needed. It is on only in `compose.yaml`;
+the API refuses to start with it when cookies are HTTPS-only. To test the real login flow,
+remove `DEV_LOGIN_EMAIL` and `DEV_LOGIN` there.
 Rate limits and spend caps come from `LIMIT_*` env vars (see `.env.example`).
 
 ## Working on it

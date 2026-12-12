@@ -65,6 +65,10 @@ services:
       CANDIDATE_NAME: Sam Example
       # Local runs use plain HTTP, so the login cookie cannot be HTTPS-only here.
       SECURE_COOKIE: "false"
+      # Dev mode: open the app already signed in as this fictional person, no login link.
+      # Local only; the API refuses to start with it when cookies are HTTPS-only.
+      DEV_LOGIN_EMAIL: alex@example.test
+      DEV_ADMIN_DATABASE_URL: postgresql+asyncpg://portfolio_owner:owner-local@db:5432/portfolio
     ports:
       - "8000:8000"
     healthcheck:
@@ -81,6 +85,8 @@ services:
     environment:
       # The browser calls the backend directly, so this is the address seen from the host.
       API_BASE_URL: http://localhost:8000
+      # Dev mode: sign in without a link (pairs with the backend's DEV_LOGIN_EMAIL).
+      DEV_LOGIN: "true"
     ports:
       - "5173:8080"
     healthcheck:

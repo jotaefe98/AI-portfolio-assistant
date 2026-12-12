@@ -6,4 +6,6 @@ export interface AuthPort {
   /** Who is signed in. Fails as 'not-logged-in' when nobody is. */
   me(signal?: AbortSignal): Promise<Me>
   logOut(): Promise<void>
+  /** Local development only: signs in without a link. Absent everywhere else. */
+  devLogIn?: () => Promise<Me>
 }

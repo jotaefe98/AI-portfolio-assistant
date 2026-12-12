@@ -16,11 +16,12 @@ export function createFakeAuth({
   person = { name: 'Alex', company: 'Example Co' },
   validTokens = ['good-token'],
   signedIn = false,
-}: { person?: Me; validTokens?: string[]; signedIn?: boolean } = {}): FakeAuth {
+  devLogin = false,
+}: { person?: Me; validTokens?: string[]; signedIn?: boolean; devLogin?: boolean } = {}): FakeAuth {
   const unused = new Set(validTokens)
   let current: Me | null = signedIn ? person : null
   const redeemed: string[] = []
-  return {
+  const auth: FakeAuth = {
     redeemed,
     async logIn(token) {
       redeemed.push(token)
@@ -36,4 +37,12 @@ export function createFakeAuth({
       current = null
     },
   }
+  if (devLogin) {
+    auth.devLogIn = async () => {
+      redeemed.push('dev-login')
+      current = person
+      return person
+    }
+  }
+  return auth
 }

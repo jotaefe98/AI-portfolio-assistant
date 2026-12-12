@@ -3,7 +3,14 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from portfolio.config import AssistantSettings, LimitSettings, ModelSettings, Settings
+from portfolio.config import (
+    AssistantSettings,
+    DevLoginSettings,
+    LimitSettings,
+    ModelSettings,
+    Settings,
+    check_dev_login,
+)
 
 VALID_URL = "postgresql+asyncpg://user:pw@localhost:5432/app"
 
@@ -63,3 +70,30 @@ def test_a_zero_spend_cap_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LIMIT_USER_DAILY_USD", "0")
     with pytest.raises(ValidationError):
         LimitSettings()
+
+
+def test_dev_login_is_off_by_default_and_refused_with_secure_cookies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CANDIDATE_NAME", "Sam Example")
+    monkeypatch.delenv("DEV_LOGIN_EMAIL", raising=False)
+    check_dev_login(DevLoginSettings(), AssistantSettings())  # off: nothing to check
+
+    monkeypatch.setenv("DEV_LOGIN_EMAIL", "alex@example.test")
+    monkeypatch.setenv(
+        "DEV_ADMIN_DATABASE_URL", "postgresql+asyncpg://owner:pw@localhost:5432/portfolio"
+    )
+    with pytest.raises(ValueError, match="SECURE_COOKIE"):
+        check_dev_login(DevLoginSettings(), AssistantSettings())  # secure by default
+
+    monkeypatch.setenv("SECURE_COOKIE", "false")
+    check_dev_login(DevLoginSettings(), AssistantSettings())
+
+
+def test_dev_login_needs_the_owner_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CANDIDATE_NAME", "Sam Example")
+    monkeypatch.setenv("SECURE_COOKIE", "false")
+    monkeypatch.setenv("DEV_LOGIN_EMAIL", "alex@example.test")
+    monkeypatch.delenv("DEV_ADMIN_DATABASE_URL", raising=False)
+    with pytest.raises(ValueError, match="DEV_ADMIN_DATABASE_URL"):
+        check_dev_login(DevLoginSettings(), AssistantSettings())

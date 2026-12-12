@@ -1,36 +1,42 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { Problem } from '../domain/problems'
-import { SESSION_KEY } from './useSession'
+import { SESSION_KEY, useSession } from './useSession'
 import { usePorts } from './portsContext'
 
 export type LoginStatus = 'no-link' | 'signing-in' | 'signed-in' | 'invalid-link' | 'unavailable'
 
+/** Stands for "sign in without a link" (local development only). */
+const DEV = 'dev-login'
+
 /**
  * Signs in with a login link's token, once per token. A link works only once, so the
- * request must not repeat even when React runs effects twice in development.
+ * request must not repeat even when React runs effects twice in development. Without a
+ * link, in local dev mode, it signs in by itself once the visitor is known to be signed out.
  */
 export function useLogin(token: string | null): { status: LoginStatus; retry: () => void } {
   const { auth } = usePorts()
+  const session = useSession()
   const queryClient = useQueryClient()
   const startedFor = useRef<string | null>(null)
   const mutation = useMutation({
-    mutationFn: (linkToken: string) => auth.logIn(linkToken),
+    mutationFn: (key: string) => (key === DEV && auth.devLogIn ? auth.devLogIn() : auth.logIn(key)),
     onSuccess: (me) => queryClient.setQueryData(SESSION_KEY, me),
   })
   const { mutate } = mutation
+  const key = token ?? (auth.devLogIn && session.status === 'signed-out' ? DEV : null)
 
   useEffect(() => {
-    if (token && startedFor.current !== token) {
-      startedFor.current = token
-      mutate(token)
+    if (key && startedFor.current !== key) {
+      startedFor.current = key
+      mutate(key)
     }
-  }, [token, mutate])
+  }, [key, mutate])
 
   const retry = () => {
-    if (token) mutate(token)
+    if (key) mutate(key)
   }
-  if (!token) return { status: 'no-link', retry }
+  if (!key) return { status: 'no-link', retry }
   if (mutation.isSuccess) return { status: 'signed-in', retry }
   if (mutation.isError) {
     const kind = mutation.error instanceof Problem ? mutation.error.kind : 'unexpected'
