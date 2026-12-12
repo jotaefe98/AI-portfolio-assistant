@@ -59,8 +59,8 @@ export function titleFor(question: string, max = 80): string {
 
 /** Questions a hiring team often starts with. Picked by hand; not tailored per company yet. */
 export const SUGGESTED_QUESTIONS = [
-  'What has the candidate built with AI in production?',
-  'Which project best shows backend and API skills?',
+  'Tell me about the personal projects the candidate has built.',
+  'What were the candidate’s responsibilities at their last startup?',
   'How does this assistant keep model costs under control?',
   'How is each company’s data kept separate?',
 ] as const
