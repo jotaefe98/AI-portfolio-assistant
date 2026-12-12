@@ -77,9 +77,15 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
           <Icon name="send" />
         </button>
       </div>
-      <div className="relative px-12 text-center text-xs text-fg-subtle">
-        <p>Answers come only from the candidate&apos;s documents, always with sources.</p>
-        <p>Jotabot remembers the last {REMEMBERED_MESSAGES} messages of each chat.</p>
+      <div className="relative px-8 text-center text-[0.65rem] text-fg-subtle md:px-12 md:text-xs">
+        {/* Phones get one short line; wider screens have room for the full wording. */}
+        <p className="truncate md:hidden">
+          Sourced answers only · remembers the last {REMEMBERED_MESSAGES} messages
+        </p>
+        <p className="hidden md:block">Answers come only from the candidate&apos;s documents, always with sources.</p>
+        <p className="hidden md:block">
+          Jotabot remembers the last {REMEMBERED_MESSAGES} messages of each chat.
+        </p>
         {text.length >= COUNTER_FROM_CHARS && (
           <p className={cx('absolute top-0 right-3 tabular-nums', text.length > MAX_QUESTION_CHARS && 'text-danger')}>
             {MAX_QUESTION_CHARS - text.length}

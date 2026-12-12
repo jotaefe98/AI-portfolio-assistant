@@ -5,8 +5,11 @@ export function SuggestedQuestions({ onPick }: { onPick: (question: string) => v
   return (
     <ul aria-label="Suggested questions" className="flex flex-wrap gap-2">
       {SUGGESTED_QUESTIONS.map((question) => (
-        <li key={question}>
-          <Chip onClick={() => onPick(question)}>{question}</Chip>
+        // On phones each question takes at most three quarters of the width, in smaller type.
+        <li key={question} className="max-w-[75%] md:max-w-none">
+          <Chip size="compact" onClick={() => onPick(question)}>
+            {question}
+          </Chip>
         </li>
       ))}
     </ul>
