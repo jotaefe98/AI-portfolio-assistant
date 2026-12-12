@@ -1,6 +1,6 @@
 # Build plan
 
-- **Version:** 1.13
+- **Version:** 1.14
 - **Date:** 2026-12-12
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
@@ -92,10 +92,10 @@ Only invited people get in, and nobody can run up the bill.
 - **Topics:** Security, Multi-tenancy, Audience context.
 - **Done when:** an unknown email gets nothing, and hitting a cap blocks the call before it is made.
 
-### 10. Chat interface — `todo`
+### 10. Chat interface — `in progress`
 What the hiring team actually sees.
 - Login page, chat view, citations shown and linkable, clear limit/error messages.
-- **Topics:** LLM gateway (answer schema), Security.
+- **Topics:** Frontend architecture, LLM gateway (answer schema), Security.
 - **Done when:** an allowlisted user can log in and hold a cited conversation locally.
 
 ### 11. Cloud infrastructure and continuous deploy — `todo`
@@ -131,3 +131,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.11** (2026-12-12): step 7 done, step 8 in progress.
 - **1.12** (2026-12-12): step 8 done, step 9 in progress.
 - **1.13** (2026-12-12): step 9 done. Login links are sent by Juan himself (no email provider).
+- **1.14** (2026-12-12): step 10 in progress; frontend architecture decided.
