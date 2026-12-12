@@ -1,5 +1,6 @@
 """Outbound adapter: the messages of chat sessions, inside one tenant."""
 
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import insert, select
@@ -7,8 +8,44 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from portfolio.adapters.outbound.db.tables import chat_messages
 from portfolio.adapters.outbound.db.tenant_transaction import tenant_transaction
+from portfolio.domain.answers import Confidence
+from portfolio.domain.chat import AnswerRecord, CitedSource, MessageRecord
 from portfolio.domain.prompting import Turn
 from portfolio.domain.tenancy import TenantScope
+
+
+def _to_json(answer: AnswerRecord) -> dict[str, Any]:
+    return {
+        "answered": answer.answered,
+        "confidence": answer.confidence.value,
+        "sources": [
+            {
+                "chunk_id": str(s.chunk_id),
+                "document_title": s.document_title,
+                "source": s.source,
+                "quote": s.quote,
+            }
+            for s in answer.sources
+        ],
+    }
+
+
+def _from_json(data: dict[str, Any] | None) -> AnswerRecord | None:
+    if data is None:
+        return None
+    return AnswerRecord(
+        answered=bool(data["answered"]),
+        confidence=Confidence(data["confidence"]),
+        sources=tuple(
+            CitedSource(
+                chunk_id=UUID(s["chunk_id"]),
+                document_title=s["document_title"],
+                source=s["source"],
+                quote=s["quote"],
+            )
+            for s in data["sources"]
+        ),
+    )
 
 
 class PostgresChatHistory:
@@ -27,12 +64,43 @@ class PostgresChatHistory:
             rows = (await connection.execute(query)).all()
         return [Turn(role=row.role, content=row.content) for row in reversed(rows)]
 
-    async def append(self, scope: TenantScope, session_id: UUID, turn: Turn) -> None:
+    async def all(self, scope: TenantScope, session_id: UUID) -> list[MessageRecord]:
+        query = (
+            select(
+                chat_messages.c.role,
+                chat_messages.c.content,
+                chat_messages.c.created_at,
+                chat_messages.c.answer,
+            )
+            .where(chat_messages.c.tenant_id == scope.tenant_id)
+            .where(chat_messages.c.session_id == session_id)
+            .order_by(chat_messages.c.created_at, chat_messages.c.id)
+        )
+        async with tenant_transaction(self._engine, scope) as connection:
+            rows = (await connection.execute(query)).all()
+        return [
+            MessageRecord(
+                role=row.role,
+                content=row.content,
+                created_at=row.created_at,
+                answer=_from_json(row.answer),
+            )
+            for row in rows
+        ]
+
+    async def append(
+        self,
+        scope: TenantScope,
+        session_id: UUID,
+        turn: Turn,
+        answer: AnswerRecord | None = None,
+    ) -> None:
         statement = insert(chat_messages).values(
             session_id=session_id,
             tenant_id=scope.tenant_id,
             role=turn.role,
             content=turn.content,
+            answer=_to_json(answer) if answer else None,
         )
         async with tenant_transaction(self._engine, scope) as connection:
             await connection.execute(statement)

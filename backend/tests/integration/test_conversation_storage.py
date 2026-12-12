@@ -13,6 +13,8 @@ from portfolio.adapters.outbound.db.chat_session_repository import (
 )
 from portfolio.adapters.outbound.db.tables import allowed_users, tenants
 from portfolio.application.ports import AudienceDirectory, ChatHistory, ChatSessionRepository
+from portfolio.domain.answers import Confidence
+from portfolio.domain.chat import AnswerRecord, CitedSource
 from portfolio.domain.prompting import Turn
 from tests.integration.conftest import TwoTenants
 
@@ -85,3 +87,41 @@ async def test_a_user_of_another_tenant_has_no_audience(
 ) -> None:
     directory = PostgresAudienceDirectory(app_engine)
     assert await directory.get(two_tenants.a.scope, two_tenants.b.user_id) is None
+
+
+async def test_an_answer_keeps_its_sources_when_reopened(
+    app_engine: AsyncEngine, two_tenants: TwoTenants
+) -> None:
+    a = two_tenants.a
+    session = await PostgresChatSessionRepository(app_engine).start(a.scope, a.user_id)
+    history = PostgresChatHistory(app_engine)
+    source = CitedSource(uuid4(), "Career", "career.md", "p95 latency to 180 ms")
+    record = AnswerRecord(answered=True, confidence=Confidence.HIGH, sources=(source,))
+    await history.append(a.scope, session.id, Turn("user", "How fast?"))
+    await history.append(a.scope, session.id, Turn("assistant", "180 ms."), record)
+
+    question, answer = await history.all(a.scope, session.id)
+    assert (question.role, question.answer) == ("user", None)
+    assert (answer.content, answer.answer) == ("180 ms.", record)
+    assert await history.all(two_tenants.b.scope, session.id) == []
+
+
+async def test_chats_are_listed_newest_first_titled_by_their_first_question(
+    app_engine: AsyncEngine, two_tenants: TwoTenants
+) -> None:
+    a = two_tenants.a
+    sessions = PostgresChatSessionRepository(app_engine)
+    history = PostgresChatHistory(app_engine)
+    older = await sessions.start(a.scope, a.user_id)
+    newer = await sessions.start(a.scope, a.user_id)
+    await sessions.start(a.scope, a.user_id)  # no messages yet: not listed
+    await history.append(a.scope, newer.id, Turn("user", "Newer question"))
+    await history.append(a.scope, older.id, Turn("user", "Older question"))
+    await history.append(a.scope, older.id, Turn("user", "Older follow-up"))  # now most recent
+
+    summaries = await sessions.summaries(a.scope, a.user_id)
+    assert [(s.id, s.title) for s in summaries] == [
+        (older.id, "Older question"),
+        (newer.id, "Newer question"),
+    ]
+    assert await sessions.summaries(two_tenants.b.scope, a.user_id) == []

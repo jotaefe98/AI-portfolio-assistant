@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from portfolio.domain.chat import ChatSession
+from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.ingestion import Chunk, SourceDocument
 from portfolio.domain.model_usage import (
     ChatCompletion,
@@ -182,16 +182,35 @@ class FakeChatSessions:
         session = self.sessions.get(session_id)
         return session if session and session.tenant_id == scope.tenant_id else None
 
+    async def summaries(self, scope: TenantScope, user_id: UUID) -> list[ChatSummary]:
+        return [
+            ChatSummary(s.id, "A chat", s.created_at)
+            for s in self.sessions.values()
+            if (s.tenant_id, s.user_id) == (scope.tenant_id, user_id)
+        ]
+
 
 class FakeChatHistory:
     def __init__(self) -> None:
         self.turns: dict[UUID, list[Turn]] = {}
+        self.records: dict[UUID, list[MessageRecord]] = {}
 
     async def recent(self, scope: TenantScope, session_id: UUID, limit: int) -> list[Turn]:
         return self.turns.get(session_id, [])[-limit:]
 
-    async def append(self, scope: TenantScope, session_id: UUID, turn: Turn) -> None:
+    async def all(self, scope: TenantScope, session_id: UUID) -> list[MessageRecord]:
+        return list(self.records.get(session_id, []))
+
+    async def append(
+        self,
+        scope: TenantScope,
+        session_id: UUID,
+        turn: Turn,
+        answer: AnswerRecord | None = None,
+    ) -> None:
         self.turns.setdefault(session_id, []).append(turn)
+        record = MessageRecord(turn.role, turn.content, datetime.now(UTC), answer)
+        self.records.setdefault(session_id, []).append(record)
 
 
 class FakeLoginSessions:

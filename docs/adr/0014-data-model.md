@@ -1,7 +1,7 @@
 # 0014. Core data model
 
 - **Status:** Proposed
-- **Version:** 1.3
+- **Version:** 1.4
 - **Date:** 2026-12-12
 
 ## Context
@@ -25,7 +25,10 @@ Core entities and relationships:
   index (look for *Retrieval*). They carry the document's tenant scope so retrieval can filter without a join.
 - **chat_sessions:** belong to a user and that user's tenant.
 - **chat_messages:** belong to a session, and carry its tenant. The last few are sent with
-  each question as conversation history. An assistant message stores the answer text only.
+  each question as conversation history. An assistant message also keeps a snapshot of
+  its answer: whether the sources held it, its confidence, and the sources it cited
+  (document title, source name, exact quote), so a reopened chat shows what was shown then.
+  A chat's title is its first question; it is not stored.
 - **llm_usage_logs:** one per model call, linked to the session, user and tenant. Fields as in
   the *Telemetry* ADR. The tenant is empty for calls made for shared content (e.g. embedding
   career documents). Logs outlive the tenant, user and session they describe (look for
@@ -41,4 +44,4 @@ migrations are the source of truth for columns and types (look for *Datastore*).
 - A new entity or a changed relationship means updating this doc. Adding a column does not.
 
 ## Open questions
-- Whether chat messages store the citations they showed (useful for review and evals).
+- None for now.

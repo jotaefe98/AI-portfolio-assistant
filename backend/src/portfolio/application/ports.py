@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from portfolio.domain.chat import ChatSession
+from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.documents import Document
 from portfolio.domain.ingestion import Chunk, SourceDocument
 from portfolio.domain.model_usage import (
@@ -57,6 +57,11 @@ class ChatSessionRepository(Protocol):
 
     async def get(self, scope: TenantScope, session_id: UUID) -> ChatSession | None:
         """None if it does not exist or belongs to another tenant: the two look the same."""
+        ...
+
+    async def summaries(self, scope: TenantScope, user_id: UUID) -> list[ChatSummary]:
+        """The user's chats that have messages, most recently active first, each titled by
+        its first question."""
         ...
 
 
@@ -143,7 +148,19 @@ class ChatHistory(Protocol):
         """The last `limit` messages, oldest first."""
         ...
 
-    async def append(self, scope: TenantScope, session_id: UUID, turn: Turn) -> None: ...
+    async def append(
+        self,
+        scope: TenantScope,
+        session_id: UUID,
+        turn: Turn,
+        answer: AnswerRecord | None = None,
+    ) -> None:
+        """Stores a message; an assistant message also keeps its answer's sources."""
+        ...
+
+    async def all(self, scope: TenantScope, session_id: UUID) -> list[MessageRecord]:
+        """Every message of the session, oldest first."""
+        ...
 
 
 class AudienceDirectory(Protocol):

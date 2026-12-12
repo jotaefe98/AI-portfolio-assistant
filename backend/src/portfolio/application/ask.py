@@ -15,6 +15,7 @@ from portfolio.domain.answers import (
     cannot_answer,
     parse_answer,
 )
+from portfolio.domain.chat import AnswerRecord, CitedSource, SessionNotFound
 from portfolio.domain.model_usage import CallContext, ChatMessage, ChatRequest
 from portfolio.domain.prompting import Turn, build_messages, repair_messages
 from portfolio.domain.retrieval import RetrievedChunk
@@ -26,10 +27,6 @@ MAX_QUESTION_CHARS = 1_000
 # Earlier messages sent with each question: enough for follow-ups, bounded in cost.
 HISTORY_TURNS = 6
 FALLBACK = "I could not put together a reliable, sourced answer to that. Try rephrasing it."
-
-
-class SessionNotFound(Exception):
-    """The session does not exist, or belongs to someone else: the two look the same."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +83,9 @@ class AskQuestion:
         answer = await self._grounded_answer(context, messages, sources, audience.private_notes)
 
         await self._history.append(scope, session.id, Turn("user", question))
-        await self._history.append(scope, session.id, Turn("assistant", answer.text))
+        await self._history.append(
+            scope, session.id, Turn("assistant", answer.text), _record_of(answer)
+        )
         return AskResult(session_id=session.id, answer=answer)
 
     async def _grounded_answer(
@@ -113,3 +112,19 @@ class AskQuestion:
 
 def _request(messages: tuple[ChatMessage, ...]) -> ChatRequest:
     return ChatRequest(messages=messages, response_schema=ANSWER_SCHEMA)
+
+
+def _record_of(answer: Answer) -> AnswerRecord:
+    return AnswerRecord(
+        answered=answer.answered,
+        confidence=answer.confidence,
+        sources=tuple(
+            CitedSource(
+                chunk_id=c.chunk.id,
+                document_title=c.chunk.document_title,
+                source=c.chunk.source,
+                quote=c.quote,
+            )
+            for c in answer.citations
+        ),
+    )

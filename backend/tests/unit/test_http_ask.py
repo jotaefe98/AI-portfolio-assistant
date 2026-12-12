@@ -1,5 +1,6 @@
-"""The ask endpoint, with fake adapters behind the real use case."""
+"""The API endpoints, with fake adapters behind the real use cases."""
 
+import asyncio
 import json
 from uuid import uuid4
 
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from portfolio.adapters.inbound.http.app import Access, build_http_app
 from portfolio.application.access import Authenticate, LogIn, LogOut
+from portfolio.application.chats import ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.domain.access import hash_token
 from tests.fakes import (
@@ -44,6 +46,8 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         on_shutdown=_noop,
         access=access if harness else None,
         ask=harness.ask if harness else None,
+        list_chats=ListChats(harness.sessions) if harness else None,
+        open_chat=OpenChat(harness.sessions, harness.history) if harness else None,
     )
     client = TestClient(app)
     if harness and logged_in:
@@ -147,3 +151,36 @@ def test_a_reached_limit_is_a_429_with_a_clear_message() -> None:
     assert response.status_code == 429
     assert "Wait a minute" in response.json()["detail"]
     assert harness.usage_log.rows == []
+
+
+def test_a_chat_can_be_listed_and_reopened_with_its_sources() -> None:
+    client = _client(Harness(GOOD))
+    asked = client.post("/api/ask", json={"question": "How fast is it?"}).json()
+
+    listed = client.get("/api/chats").json()
+    assert [c["id"] for c in listed] == [asked["session_id"]]
+
+    opened = client.get(f"/api/chats/{asked['session_id']}").json()
+    question, answer = opened["messages"]
+    assert question == {
+        "role": "user",
+        "text": "How fast is it?",
+        "answered": None,
+        "confidence": None,
+        "citations": [],
+    }
+    assert answer["answered"] is True and answer["confidence"] == "high"
+    assert answer["citations"] == asked["citations"]
+    assert opened["title"] == "How fast is it?"
+
+
+def test_someone_elses_or_an_unknown_chat_is_not_found() -> None:
+    harness = Harness(GOOD)
+    other = asyncio.run(harness.sessions.start(ASKER.scope, uuid4()))
+    client = _client(harness)
+    assert client.get(f"/api/chats/{other.id}").status_code == 404
+    assert client.get(f"/api/chats/{uuid4()}").status_code == 404
+
+
+def test_chats_need_a_login() -> None:
+    assert _client(Harness(GOOD), logged_in=False).get("/api/chats").status_code == 401
