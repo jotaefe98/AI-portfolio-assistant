@@ -43,6 +43,17 @@ def test_a_valid_answer_maps_citations_back_to_chunks() -> None:
     assert citation.chunk == SOURCES[0]
 
 
+def test_quotes_are_matched_ignoring_markdown_bold_and_code_marks() -> None:
+    source = RetrievedChunk(
+        uuid4(), uuid4(), "ADR", "adr.md", "Cost is **deterministic**: tokens times a `price`."
+    )
+    raw = _raw(
+        answer="Cost is computed from tokens.",
+        citations=[{"source": 1, "quote": "Cost is deterministic: tokens times a price."}],
+    )
+    assert parse_answer(raw, [source]).citations[0].chunk == source
+
+
 def test_quotes_are_matched_ignoring_case_and_spacing() -> None:
     raw = _raw(citations=[{"source": 2, "quote": "driving   DISTANCE fell"}])
     assert parse_answer(raw, SOURCES).citations[0].chunk == SOURCES[1]

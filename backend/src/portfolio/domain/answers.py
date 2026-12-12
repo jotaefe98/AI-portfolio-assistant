@@ -83,8 +83,13 @@ class Answer:
     confidence: Confidence
 
 
+# Markdown emphasis and code marks. Sources are Markdown ("cost is **deterministic**") and a
+# faithful quote often drops them, so they are ignored on both sides when matching.
+_MARKDOWN_MARKS = re.compile(r"[*`]")
+
+
 def _normalise(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().lower()
+    return re.sub(r"\s+", " ", _MARKDOWN_MARKS.sub("", text)).strip().lower()
 
 
 def parse_answer(
@@ -138,7 +143,9 @@ def parse_answer(
             raise InvalidAnswer(f"the citation of source {number} has no quote")
         chunk = sources[number - 1]
         if _normalise(quote) not in _normalise(chunk.content):
-            raise InvalidAnswer(f"the quote for source {number} is not an exact quote from it")
+            raise InvalidAnswer(
+                f"the quote for source {number} is not an exact quote from it: {quote!r}"
+            )
         citations.append(Citation(chunk=chunk, quote=quote.strip()))
 
     if conversational:
