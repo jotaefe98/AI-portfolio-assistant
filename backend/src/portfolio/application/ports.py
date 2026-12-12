@@ -1,6 +1,11 @@
 """Ports: what the application needs from the outside world. Adapters implement them."""
 
 from typing import Protocol
+from uuid import UUID
+
+from portfolio.domain.chat import ChatSession
+from portfolio.domain.documents import Document
+from portfolio.domain.tenancy import TenantScope
 
 
 class HealthProbe(Protocol):
@@ -11,4 +16,28 @@ class HealthProbe(Protocol):
 
     async def is_healthy(self) -> bool:
         """Return False instead of raising when the dependency is down."""
+        ...
+
+
+class DocumentRepository(Protocol):
+    """Reads documents. Every method takes the tenant scope; there is no unscoped read."""
+
+    async def list_visible(self, scope: TenantScope) -> list[Document]:
+        """Shared documents plus the tenant's own, never another tenant's."""
+        ...
+
+    async def get(self, scope: TenantScope, document_id: UUID) -> Document | None:
+        """None if it does not exist or belongs to another tenant: the two look the same."""
+        ...
+
+
+class ChatSessionRepository(Protocol):
+    """Chat sessions of one tenant. Every method takes the tenant scope."""
+
+    async def start(self, scope: TenantScope, user_id: UUID) -> ChatSession:
+        """Opens a session for a user of the scoped tenant; fails for any other user."""
+        ...
+
+    async def list_for_user(self, scope: TenantScope, user_id: UUID) -> list[ChatSession]:
+        """The user's sessions, newest first. Empty for a user of another tenant."""
         ...
