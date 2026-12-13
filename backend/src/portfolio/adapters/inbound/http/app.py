@@ -221,7 +221,8 @@ def _add_delete_chat_route(
 ) -> None:
     @app.delete("/api/chats/{chat_id}", status_code=204, responses={401: {}, 404: {}})
     async def delete(chat_id: UUID, asker: Annotated[Asker, Depends(current_asker)]) -> None:
-        """Deletes one of the person's own chats and its messages. Its usage stays counted."""
+        """Deletes one of the person's own chats: it is marked deleted and never shown again.
+        The rows stay, so its usage stays counted."""
         try:
             await delete_chat.execute(asker, chat_id)
         except SessionNotFound:

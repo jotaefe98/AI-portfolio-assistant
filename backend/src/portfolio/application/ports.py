@@ -65,8 +65,9 @@ class ChatSessionRepository(Protocol):
         ...
 
     async def delete(self, scope: TenantScope, user_id: UUID, session_id: UUID) -> bool:
-        """Deletes the user's own session and its messages. False if there is no such
-        session for that user in the scoped tenant; nothing is deleted then."""
+        """Marks the user's own session deleted. It is kept, with its messages, but no
+        method here returns it again. False if there is no such session for that user in
+        the scoped tenant (or it is already deleted); nothing changes then."""
         ...
 
 

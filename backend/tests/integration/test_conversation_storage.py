@@ -4,7 +4,8 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from portfolio.adapters.outbound.db.audience_directory import PostgresAudienceDirectory
@@ -12,7 +13,14 @@ from portfolio.adapters.outbound.db.chat_history import PostgresChatHistory
 from portfolio.adapters.outbound.db.chat_session_repository import (
     PostgresChatSessionRepository,
 )
-from portfolio.adapters.outbound.db.tables import allowed_users, llm_usage_logs, tenants
+from portfolio.adapters.outbound.db.tables import (
+    allowed_users,
+    chat_messages,
+    chat_sessions,
+    llm_usage_logs,
+    tenants,
+)
+from portfolio.adapters.outbound.db.tenant_transaction import tenant_transaction
 from portfolio.adapters.outbound.db.usage_log import PostgresUsageLog
 from portfolio.application.ports import AudienceDirectory, ChatHistory, ChatSessionRepository
 from portfolio.domain.answers import Confidence
@@ -132,7 +140,7 @@ async def test_chats_are_listed_newest_first_titled_by_their_first_question(
     assert await sessions.summaries(two_tenants.b.scope, a.user_id) == []
 
 
-async def test_a_deleted_chat_takes_its_messages_but_its_usage_stays_counted(
+async def test_a_deleted_chat_is_hidden_but_its_rows_and_usage_stay(
     app_engine: AsyncEngine, owner_engine: AsyncEngine, two_tenants: TwoTenants
 ) -> None:
     a, b = two_tenants.a, two_tenants.b
@@ -163,15 +171,58 @@ async def test_a_deleted_chat_takes_its_messages_but_its_usage_stays_counted(
 
     assert await sessions.delete(a.scope, a.user_id, session.id)
     assert await sessions.get(a.scope, session.id) is None
-    assert await history.all(a.scope, session.id) == []
+    assert await sessions.list_for_user(a.scope, a.user_id) == []
+    assert await sessions.summaries(a.scope, a.user_id) == []
     assert not await sessions.delete(a.scope, a.user_id, session.id)
 
-    query = select(llm_usage_logs.c.session_id, llm_usage_logs.c.cost_usd).where(
-        llm_usage_logs.c.model == DELETE_TEST_MODEL
-    )
+    # The rows stay: the session (marked), its messages and its usage, still linked.
     async with owner_engine.begin() as connection:
-        rows = (await connection.execute(query)).all()
+        deleted_at = (
+            await connection.execute(
+                select(chat_sessions.c.deleted_at).where(chat_sessions.c.id == session.id)
+            )
+        ).scalar_one()
+        messages = (
+            await connection.execute(
+                select(func.count()).where(chat_messages.c.session_id == session.id)
+            )
+        ).scalar_one()
+        usage = (
+            await connection.execute(
+                select(llm_usage_logs.c.session_id).where(
+                    llm_usage_logs.c.model == DELETE_TEST_MODEL
+                )
+            )
+        ).all()
         await connection.execute(
             delete(llm_usage_logs).where(llm_usage_logs.c.model == DELETE_TEST_MODEL)
         )
-    assert [(row.session_id, row.cost_usd) for row in rows] == [(None, Decimal("0.0001"))]
+    assert deleted_at is not None
+    assert messages == 1
+    assert [row.session_id for row in usage] == [session.id]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"deleted_at": None},
+        {"user_id": "other"},
+        {"tenant_id": "other"},
+    ],
+)
+async def test_a_chat_can_only_be_marked_deleted_once_and_never_moved(
+    app_engine: AsyncEngine, two_tenants: TwoTenants, change: dict[str, object]
+) -> None:
+    a, b = two_tenants.a, two_tenants.b
+    sessions = PostgresChatSessionRepository(app_engine)
+    session = await sessions.start(a.scope, a.user_id)
+    assert await sessions.delete(a.scope, a.user_id, session.id)
+    values = {
+        key: (b.user_id if key == "user_id" else b.scope.tenant_id) if value == "other" else value
+        for key, value in change.items()
+    }
+    with pytest.raises(DBAPIError, match="only be marked deleted"):
+        async with tenant_transaction(app_engine, a.scope) as connection:
+            await connection.execute(
+                update(chat_sessions).where(chat_sessions.c.id == session.id).values(**values)
+            )

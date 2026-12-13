@@ -192,9 +192,14 @@ def test_a_chat_can_be_deleted_once_and_only_by_its_owner() -> None:
     colleagues = asyncio.run(harness.sessions.start(ASKER.scope, uuid4()))
     client = _client(harness)
     assert client.delete(f"/api/chats/{colleagues.id}").status_code == 404
-    assert colleagues.id in harness.sessions.sessions
+    assert colleagues.id not in harness.sessions.deleted
     assert client.delete(f"/api/chats/{mine.id}").status_code == 204
-    assert mine.id not in harness.sessions.sessions
+    # Kept, but gone for the person: not listed, opened, continued or deleted again.
+    assert mine.id in harness.sessions.sessions
+    assert client.get("/api/chats").json() == []
+    assert client.get(f"/api/chats/{mine.id}").status_code == 404
+    asked = client.post("/api/ask", json={"question": "More?", "session_id": str(mine.id)})
+    assert asked.status_code == 404
     assert client.delete(f"/api/chats/{mine.id}").status_code == 404
 
 

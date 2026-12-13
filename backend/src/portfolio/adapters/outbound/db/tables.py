@@ -122,6 +122,8 @@ chat_sessions = Table(
     ),
     Column("user_id", UUID(as_uuid=True), nullable=False),
     _created_at(),
+    # Set when the person deletes the chat; the rows stay (see migration 0008).
+    Column("deleted_at", DateTime(timezone=True)),
     ForeignKeyConstraint(
         ["user_id", "tenant_id"],
         ["allowed_users.id", "allowed_users.tenant_id"],

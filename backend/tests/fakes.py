@@ -170,6 +170,11 @@ class FakeAudienceDirectory:
 class FakeChatSessions:
     def __init__(self) -> None:
         self.sessions: dict[UUID, ChatSession] = {}
+        # Deleted chats are kept, as in Postgres, but no method returns them.
+        self.deleted: set[UUID] = set()
+
+    def _live(self) -> list[ChatSession]:
+        return [s for s in self.sessions.values() if s.id not in self.deleted]
 
     async def start(self, scope: TenantScope, user_id: UUID) -> ChatSession:
         session = ChatSession(uuid4(), scope.tenant_id, user_id, datetime.now(UTC))
@@ -177,27 +182,25 @@ class FakeChatSessions:
         return session
 
     async def list_for_user(self, scope: TenantScope, user_id: UUID) -> list[ChatSession]:
-        return [
-            s
-            for s in self.sessions.values()
-            if (s.tenant_id, s.user_id) == (scope.tenant_id, user_id)
-        ]
+        return [s for s in self._live() if (s.tenant_id, s.user_id) == (scope.tenant_id, user_id)]
 
     async def get(self, scope: TenantScope, session_id: UUID) -> ChatSession | None:
         session = self.sessions.get(session_id)
-        return session if session and session.tenant_id == scope.tenant_id else None
+        if session is None or session.id in self.deleted:
+            return None
+        return session if session.tenant_id == scope.tenant_id else None
 
     async def delete(self, scope: TenantScope, user_id: UUID, session_id: UUID) -> bool:
-        session = self.sessions.get(session_id)
-        if session is None or (session.tenant_id, session.user_id) != (scope.tenant_id, user_id):
+        session = await self.get(scope, session_id)
+        if session is None or session.user_id != user_id:
             return False
-        del self.sessions[session_id]
+        self.deleted.add(session_id)
         return True
 
     async def summaries(self, scope: TenantScope, user_id: UUID) -> list[ChatSummary]:
         return [
             ChatSummary(s.id, "A chat", s.created_at)
-            for s in self.sessions.values()
+            for s in self._live()
             if (s.tenant_id, s.user_id) == (scope.tenant_id, user_id)
         ]
 
