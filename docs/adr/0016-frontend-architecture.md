@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.9
+- **Version:** 1.12
 - **Date:** 2026-12-12
 
 ## Context
@@ -52,7 +52,9 @@ the same idea on the frontend means one mental model for the whole system.
     - A pill composer pinned at the bottom, with the line "Answers come only from the
       candidate's documents, always with sources." While it is not focused, a short white
       light runs around its outline (first after a few seconds, then now and then), at one
-      speed and length.
+      speed and length. It runs on one shared clock with the synthwave button's shine, so
+      the two flash together; while the box is focused its light skips its turns and then
+      rejoins the same rhythm.
     - Limits and outages show as a banner above the composer.
   - **Settings:** account (name and company, read only), how Jotabot is built (links to
     the public repo), what is stored and why, and log out.
@@ -78,6 +80,15 @@ the same idea on the frontend means one mental model for the whole system.
     The same palette on every screen size.
   - **The chat sits on a soft gradient background** (navy into violet, with a glow), with
     the person's own messages as gradient bubbles and answers on dark surfaces.
+  - **An optional synthwave background.** A small palm-and-sun button at the top right of
+    the chat turns on an animated scene behind it: a striped sun, low-poly mountains that
+    dip in front of it, and a neon road rolling forward between palms. It is drawn in code
+    on a canvas (no images), in an 8-bit look, under a dark veil so text stays readable;
+    its brightness, speed and look are set in one place. It is off by default, the choice
+    is remembered in that browser, and the scene holds still for people who ask their
+    device to reduce motion. Every few seconds a light sweeps over the button so it is
+    noticed, on the same clock as the question box's light. Chips and answer bubbles have a dark frosted fill, and text that sits
+    straight on the background a soft dark halo, so they stay readable over the scene.
   - **Shapes:** large rounded cards, pill buttons and chips (outlined; filled when
     chosen), one font, generous spacing.
   - **Motion** is subtle (answers fade in, sheets slide) and switched off for people who

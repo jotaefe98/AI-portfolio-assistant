@@ -24,7 +24,8 @@ export function Chip({ selected = false, size = 'regular', className, type = 'bu
         'transition-colors duration-150',
         selected
           ? 'bg-fg text-ink-950'
-          : 'text-fg ring-1 ring-fg-subtle/60 hover:bg-ink-800 hover:ring-fg-muted',
+          : // A dark frosted fill keeps the text readable over the synthwave background.
+            'bg-ink-950/65 text-fg ring-1 ring-fg-subtle/60 backdrop-blur-md hover:bg-ink-800 hover:ring-fg-muted',
         className,
       )}
       {...props}

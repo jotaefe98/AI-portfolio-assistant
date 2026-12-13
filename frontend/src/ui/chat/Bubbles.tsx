@@ -46,8 +46,8 @@ export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
     <motion.article {...appear} className="flex max-w-[92%] flex-col gap-2 md:max-w-[85%]">
       <div
         className={cx(
-          'rounded-bubble rounded-bl-md px-4 py-3 ring-1',
-          answer.answered ? 'bg-ink-850/90 ring-line/70' : 'bg-ink-900/70 text-fg-muted ring-line/40',
+          'rounded-bubble rounded-bl-md px-4 py-3 ring-1 backdrop-blur-md',
+          answer.answered ? 'bg-ink-850/90 ring-line/70' : 'bg-ink-900/85 text-fg-muted ring-line/40',
         )}
       >
         {!answer.answered && (
@@ -79,7 +79,7 @@ export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
             key={`${source.chunkId}-${index}`}
             type="button"
             onClick={() => onOpenSource(source, index + 1)}
-            className="inline-flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-xs text-fg-muted ring-1 ring-fg-subtle/50 transition-colors hover:bg-ink-800 hover:text-fg"
+            className="inline-flex items-center gap-1.5 rounded-full bg-ink-950/65 py-1 pr-3 pl-1 text-xs text-fg-muted ring-1 ring-fg-subtle/50 backdrop-blur-md transition-colors hover:bg-ink-800 hover:text-fg"
             aria-label={`Source ${index + 1}: ${source.documentTitle}`}
           >
             <span className="grid size-5 place-items-center rounded-full bg-ink-700 text-[0.7rem] font-semibold text-fg">

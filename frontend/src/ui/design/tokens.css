@@ -88,6 +88,14 @@
     linear-gradient(180deg, var(--color-ink-950) 0%, #120f2e 100%);
 }
 
+/* A soft dark halo behind text that sits straight on a background, so it stays readable
+   over the synthwave scene too. */
+@utility text-legible {
+  text-shadow:
+    0 1px 2px rgb(9 11 25 / 0.9),
+    0 0 12px rgb(9 11 25 / 0.8);
+}
+
 @utility pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
@@ -136,15 +144,19 @@
   }
 }
 
-/* Tune the light here. The timer starts when the question box is not focused (on load, or
-   when you click away) and stops while it is:
-   - delay: when the first lap runs;
-   - interval: how often it runs after that;
-   - duration: how long one lap takes;
-   - length: how long the light is, in percent of the whole border (1 to 99). */
+/* Tune the glints here. Every glint (the question box's light, the synthwave button's shine)
+   runs on one shared clock, so they flash at the same instant:
+   - glint-delay: when the clock first ticks, after the chat opens;
+   - glint-beat: the time between ticks; the synthwave button shines on every tick;
+   - border-light-every-beats: the question box's light runs on the first tick and then
+     every this many ticks (3 x 5 s = every 15 s). It skips its turns while the box is
+     focused, and picks the same rhythm up again after;
+   - border-light-duration: how long one lap of the box's light takes;
+   - border-light-length: how long that light is, in percent of the border (1 to 99). */
 :root {
-  --border-light-delay: 5s;
-  --border-light-interval: 15s;
+  --glint-delay: 5s;
+  --glint-beat: 5s;
+  --border-light-every-beats: 3;
   --border-light-duration: 1s;
   --border-light-length: 14;
 }
@@ -156,4 +168,38 @@
   stroke-width: 1px;
   stroke-dasharray: var(--border-light-length) calc(100 - var(--border-light-length));
   animation: border-light var(--border-light-duration) linear forwards;
+}
+
+/* The synthwave button's glint, run once on every tick of the glint clock (see above): a
+   light sweeps across the palm and sun, then a small sparkle pops at the corner. */
+@keyframes synthwave-shine {
+  from {
+    transform: translateX(0) skewX(-20deg);
+  }
+  to {
+    transform: translateX(400%) skewX(-20deg);
+  }
+}
+
+@keyframes synthwave-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(90deg);
+  }
+}
+
+@utility animate-synthwave-shine {
+  animation: synthwave-shine 0.9s ease-in-out both;
+}
+
+@utility animate-synthwave-sparkle {
+  animation: synthwave-sparkle 0.8s ease-in-out 0.45s both;
 }

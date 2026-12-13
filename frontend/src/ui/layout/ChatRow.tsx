@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavLink } from 'react-router'
 import type { ChatSummary } from '../../domain/conversation'
 import { cx } from '../design/cx'
@@ -13,10 +13,13 @@ interface ChatRowProps {
 
 /**
  * One past chat in the menu. Hovering highlights it and shows a "…" button (always shown
- * on touch screens, which cannot hover); its menu offers Delete.
+ * on touch screens, which cannot hover); its menu offers Delete. A mouse opens the menu on
+ * press, as menus do; a finger only on a tap, so touching it while scrolling the list does
+ * not open it (the browser sends no click once the finger moves).
  */
 export function ChatRow({ chat, onOpen, onDelete }: ChatRowProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const touched = useRef(false)
   return (
     <li className="group relative">
       <NavLink
@@ -41,6 +44,15 @@ export function ChatRow({ chat, onOpen, onDelete }: ChatRowProps) {
       <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
         <DropdownMenu.Trigger
           aria-label={`Options for ${chat.title}`}
+          onPointerDown={(event) => {
+            // Stops the menu opening the moment a finger lands; the tap's click opens it.
+            touched.current = event.pointerType !== 'mouse'
+            if (touched.current) event.preventDefault()
+          }}
+          onClick={() => {
+            if (touched.current) setMenuOpen((open) => !open)
+            touched.current = false
+          }}
           className={cx(
             'absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-fg-muted',
             'transition-opacity hover:bg-ink-700 hover:text-fg focus-visible:opacity-100',
