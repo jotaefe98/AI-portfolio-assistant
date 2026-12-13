@@ -1,4 +1,4 @@
-"""Use cases: list a person's past chats, and reopen one with its messages."""
+"""Use cases: list a person's past chats, reopen one with its messages, or delete one."""
 
 from dataclasses import dataclass
 from uuid import UUID
@@ -40,3 +40,13 @@ class OpenChat:
             title=title_from(first_question) if first_question else "New chat",
             messages=messages,
         )
+
+
+class DeleteChat:
+    def __init__(self, sessions: ChatSessionRepository) -> None:
+        self._sessions = sessions
+
+    async def execute(self, asker: Asker, session_id: UUID) -> None:
+        """Deletes one of the person's own chats. Someone else's looks like a missing one."""
+        if not await self._sessions.delete(asker.scope, asker.user_id, session_id):
+            raise SessionNotFound(str(session_id))

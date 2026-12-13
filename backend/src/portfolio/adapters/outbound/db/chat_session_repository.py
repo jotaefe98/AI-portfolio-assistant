@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -17,6 +17,10 @@ _COLUMNS = (
     chat_sessions.c.user_id,
     chat_sessions.c.created_at,
 )
+
+
+# A deleted chat is kept but treated as gone: never listed, opened or continued.
+_NOT_DELETED = chat_sessions.c.deleted_at.is_(None)
 
 
 class PostgresChatSessionRepository:
@@ -43,6 +47,7 @@ class PostgresChatSessionRepository:
             select(*_COLUMNS)
             .where(chat_sessions.c.tenant_id == scope.tenant_id)
             .where(chat_sessions.c.user_id == user_id)
+            .where(_NOT_DELETED)
             .order_by(chat_sessions.c.created_at.desc(), chat_sessions.c.id)
         )
         async with tenant_transaction(self._engine, scope) as connection:
@@ -54,10 +59,25 @@ class PostgresChatSessionRepository:
             select(*_COLUMNS)
             .where(chat_sessions.c.tenant_id == scope.tenant_id)
             .where(chat_sessions.c.id == session_id)
+            .where(_NOT_DELETED)
         )
         async with tenant_transaction(self._engine, scope) as connection:
             row = (await connection.execute(query)).one_or_none()
         return ChatSession(**row._asdict()) if row else None
+
+    async def delete(self, scope: TenantScope, user_id: UUID, session_id: UUID) -> bool:
+        statement = (
+            update(chat_sessions)
+            .where(chat_sessions.c.tenant_id == scope.tenant_id)
+            .where(chat_sessions.c.user_id == user_id)
+            .where(chat_sessions.c.id == session_id)
+            .where(_NOT_DELETED)
+            .values(deleted_at=func.now())
+            .returning(chat_sessions.c.id)
+        )
+        async with tenant_transaction(self._engine, scope) as connection:
+            deleted = (await connection.execute(statement)).one_or_none()
+        return deleted is not None
 
     async def summaries(self, scope: TenantScope, user_id: UUID) -> list[ChatSummary]:
         messages = chat_messages.c
@@ -85,6 +105,7 @@ class PostgresChatSessionRepository:
             )
             .where(chat_sessions.c.tenant_id == scope.tenant_id)
             .where(chat_sessions.c.user_id == user_id)
+            .where(_NOT_DELETED)
             .subquery()
         )
         query = (

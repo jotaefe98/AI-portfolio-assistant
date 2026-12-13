@@ -2,6 +2,8 @@
 export interface Me {
   name: string
   company: string
+  /** Whose career Jotabot presents. */
+  candidate: string
 }
 
 /** The one-time token in a login link's fragment (`#token=…`), if there is one. */

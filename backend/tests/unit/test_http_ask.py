@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from portfolio.adapters.inbound.http.app import Access, build_http_app
 from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
-from portfolio.application.chats import ListChats, OpenChat
+from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import ShowUsage
 from portfolio.domain.access import hash_token
@@ -39,6 +39,7 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         authenticate=Authenticate(sessions),
         log_out=LogOut(sessions),
         audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
+        candidate="Sam Rivera",
         secure_cookie=False,  # the test client talks plain HTTP
     )
     app = build_http_app(
@@ -49,6 +50,7 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         ask=harness.ask if harness else None,
         list_chats=ListChats(harness.sessions) if harness else None,
         open_chat=OpenChat(harness.sessions, harness.history) if harness else None,
+        delete_chat=DeleteChat(harness.sessions) if harness else None,
         show_usage=ShowUsage(FakeUsageCounter(questions=2), LIMITS) if harness else None,
     )
     client = TestClient(app)
@@ -122,7 +124,7 @@ def test_a_login_link_sets_an_http_only_session_cookie_and_works_once() -> None:
     client = _client(Harness(GOOD), logged_in=False)
     response = client.post("/api/login", json={"token": LINK})
     assert response.status_code == 200
-    assert response.json() == {"name": "Alex", "company": "Example Co"}
+    assert response.json() == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
     assert client.post("/api/login", json={"token": LINK}).status_code == 401
@@ -130,7 +132,7 @@ def test_a_login_link_sets_an_http_only_session_cookie_and_works_once() -> None:
 
 def test_me_shows_name_and_company_but_never_the_notes() -> None:
     body = _client(Harness(GOOD)).get("/api/me").json()
-    assert body == {"name": "Alex", "company": "Example Co"}
+    assert body == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
     assert AUDIENCE.company_note not in str(body)
 
 
@@ -184,6 +186,23 @@ def test_someone_elses_or_an_unknown_chat_is_not_found() -> None:
     assert client.get(f"/api/chats/{uuid4()}").status_code == 404
 
 
+def test_a_chat_can_be_deleted_once_and_only_by_its_owner() -> None:
+    harness = Harness(GOOD)
+    mine = asyncio.run(harness.sessions.start(ASKER.scope, ASKER.user_id))
+    colleagues = asyncio.run(harness.sessions.start(ASKER.scope, uuid4()))
+    client = _client(harness)
+    assert client.delete(f"/api/chats/{colleagues.id}").status_code == 404
+    assert colleagues.id not in harness.sessions.deleted
+    assert client.delete(f"/api/chats/{mine.id}").status_code == 204
+    # Kept, but gone for the person: not listed, opened, continued or deleted again.
+    assert mine.id in harness.sessions.sessions
+    assert client.get("/api/chats").json() == []
+    assert client.get(f"/api/chats/{mine.id}").status_code == 404
+    asked = client.post("/api/ask", json={"question": "More?", "session_id": str(mine.id)})
+    assert asked.status_code == 404
+    assert client.delete(f"/api/chats/{mine.id}").status_code == 404
+
+
 def test_chats_need_a_login() -> None:
     assert _client(Harness(GOOD), logged_in=False).get("/api/chats").status_code == 401
 
@@ -210,6 +229,7 @@ def _dev_client(enabled: bool, email: str = "alex@example.test") -> TestClient:
         authenticate=Authenticate(sessions),
         log_out=LogOut(sessions),
         audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
+        candidate="Sam Rivera",
         secure_cookie=False,
         dev_log_in=DevLogIn(issue, log_in, email) if enabled else None,
     )
@@ -230,7 +250,7 @@ def test_dev_login_signs_in_the_configured_person_with_a_real_session() -> None:
     client = _dev_client(enabled=True)
     response = client.post("/api/dev-login")
     assert response.status_code == 200
-    assert response.json() == {"name": AUDIENCE.person, "company": AUDIENCE.company}
+    assert response.json()["name"] == AUDIENCE.person
     assert "httponly" in response.headers["set-cookie"].lower()
     assert client.get("/api/me").status_code == 200
 

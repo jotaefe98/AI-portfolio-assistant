@@ -86,6 +86,9 @@ export function createAssistantHttp(client: HttpClient): AssistantPort {
       })
       return { id: body.id, title: body.title, messages: body.messages.map(toMessage) }
     },
+    async deleteChat(id) {
+      await client.request('DELETE', `/api/chats/${encodeURIComponent(id)}`)
+    },
     async usage(signal) {
       const body = await client.request('GET', '/api/usage', { schema: usageResponse, signal })
       return {

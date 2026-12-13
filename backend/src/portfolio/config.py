@@ -57,6 +57,8 @@ class ModelSettings(BaseSettings):
 
     chat_model: str = Field(min_length=1)
     embedding_model: str = Field(min_length=1)
+    # Longest one model call may take before it counts as failed.
+    model_timeout_seconds: float = Field(default=20.0, gt=0, le=300)
 
 
 class AssistantSettings(BaseSettings):

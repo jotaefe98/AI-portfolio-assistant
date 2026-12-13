@@ -64,6 +64,12 @@ class ChatSessionRepository(Protocol):
         its first question."""
         ...
 
+    async def delete(self, scope: TenantScope, user_id: UUID, session_id: UUID) -> bool:
+        """Marks the user's own session deleted. It is kept, with its messages, but no
+        method here returns it again. False if there is no such session for that user in
+        the scoped tenant (or it is already deleted); nothing changes then."""
+        ...
+
 
 class ChatProvider(Protocol):
     """A chat model behind some provider. Use cases never call it directly: the metered

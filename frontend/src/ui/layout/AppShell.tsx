@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Outlet } from 'react-router'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
-import { Wordmark } from '../design/Wordmark'
+import { HomeWordmark } from './HomeWordmark'
 import { MenuContent } from './MenuContent'
 import { MenuDrawer } from './MenuDrawer'
 import { ShellContext, type Shell } from './shell'
@@ -56,7 +56,7 @@ export function AppShell() {
         >
           <div className="flex h-full w-72 flex-col">
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-line/40 px-4">
-              <Wordmark />
+              <HomeWordmark />
               <button
                 type="button"
                 onClick={shell.toggleSidebar}

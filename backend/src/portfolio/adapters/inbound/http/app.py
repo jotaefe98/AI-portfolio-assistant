@@ -20,7 +20,7 @@ from portfolio.application.access import (
     UnknownUser,
 )
 from portfolio.application.ask import MAX_QUESTION_CHARS, AskQuestion
-from portfolio.application.chats import ListChats, OpenChat
+from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import ShowUsage
 from portfolio.application.ports import AudienceDirectory
@@ -41,6 +41,8 @@ class Access:
     authenticate: Authenticate
     log_out: LogOut
     audiences: AudienceDirectory
+    # Whose career the assistant presents (CANDIDATE_NAME).
+    candidate: str
     # Send the cookie over HTTPS only. Off only for local development over plain HTTP.
     secure_cookie: bool = True
     # Local development only: sign in without a link. Without it, the route does not exist.
@@ -64,6 +66,8 @@ class LoginRequest(BaseModel):
 class MeResponse(BaseModel):
     name: str
     company: str
+    # Whose career the assistant presents, so the app can name them.
+    candidate: str
 
 
 class AskRequest(BaseModel):
@@ -149,6 +153,7 @@ def build_http_app(
     ask: AskQuestion | None = None,
     list_chats: ListChats | None = None,
     open_chat: OpenChat | None = None,
+    delete_chat: DeleteChat | None = None,
     show_usage: ShowUsage | None = None,
 ) -> FastAPI:
     @asynccontextmanager
@@ -160,7 +165,7 @@ def build_http_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(cors_allowed_origins),
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Content-Type"],
         # The login cookie must travel with the frontend's requests.
         allow_credentials=True,
@@ -188,6 +193,8 @@ def build_http_app(
             _add_ask_route(app, ask, current_asker)
         if list_chats is not None and open_chat is not None:
             _add_chat_routes(app, list_chats, open_chat, current_asker)
+        if delete_chat is not None:
+            _add_delete_chat_route(app, delete_chat, current_asker)
         if show_usage is not None:
             _add_usage_route(app, show_usage, current_asker)
     return app
@@ -207,6 +214,19 @@ def _add_usage_route(app: FastAPI, show_usage: ShowUsage, current_asker: Current
             daily_spend_limit_usd=float(used.daily_spend_limit_usd),
             resets_at=used.resets_at,
         )
+
+
+def _add_delete_chat_route(
+    app: FastAPI, delete_chat: DeleteChat, current_asker: CurrentAsker
+) -> None:
+    @app.delete("/api/chats/{chat_id}", status_code=204, responses={401: {}, 404: {}})
+    async def delete(chat_id: UUID, asker: Annotated[Asker, Depends(current_asker)]) -> None:
+        """Deletes one of the person's own chats: it is marked deleted and never shown again.
+        The rows stay, so its usage stays counted."""
+        try:
+            await delete_chat.execute(asker, chat_id)
+        except SessionNotFound:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.") from None
 
 
 def _add_chat_routes(
@@ -249,7 +269,9 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
         if audience is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in.")
         # Name and company only: the context notes never leave the server.
-        return MeResponse(name=audience.person, company=audience.company)
+        return MeResponse(
+            name=audience.person, company=audience.company, candidate=access.candidate
+        )
 
     @app.post("/api/login", responses={401: {}})
     async def log_in(body: LoginRequest, response: Response) -> MeResponse:

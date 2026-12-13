@@ -11,7 +11,7 @@ export interface RequestOptions<T> {
 }
 
 export interface HttpClient {
-  request<T>(method: 'GET' | 'POST', path: string, options?: RequestOptions<T>): Promise<T>
+  request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, options?: RequestOptions<T>): Promise<T>
 }
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>
@@ -45,7 +45,7 @@ export function createHttpClient(baseUrl: string, fetchFn?: Fetch): HttpClient {
   const send: Fetch = fetchFn ?? ((input, init) => globalThis.fetch(input, init))
 
   return {
-    async request<T>(method: 'GET' | 'POST', path: string, options: RequestOptions<T> = {}) {
+    async request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, options: RequestOptions<T> = {}) {
       let response: Response
       try {
         response = await send(`${baseUrl}${path}`, {

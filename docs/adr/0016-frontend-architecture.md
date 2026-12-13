@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.6
+- **Version:** 1.8
 - **Date:** 2026-12-12
 
 ## Context
@@ -58,7 +58,11 @@ the same idea on the frontend means one mental model for the whole system.
     the public repo), what is stored and why, and log out.
 - **Navigation:** one menu: New chat at the top, then every past chat (titled by its first
   question, no model call) in a scrolling list, and the account pinned at the bottom,
-  which opens Settings. No bottom bar or rail.
+  which opens Settings. No bottom bar or rail. Hovering a chat highlights it and shows a
+  "…" button (always shown on touch screens); its menu has one option, a red Delete. A long
+  title fades out rather than ending in "…", so it is not confused with that button.
+  Jotabot's name at the top of the menu also opens a new chat. On a new chat already,
+  neither does anything, so a question being typed is kept.
   - On phones, a menu button (three lines) at the top left opens it as a drawer from the
     left over the current screen, which blurs behind it.
   - On larger screens it is a sidebar beside the content, open by default. A sidebar
@@ -85,7 +89,7 @@ the same idea on the frontend means one mental model for the whole system.
   screen readers, and colour contrast checked against WCAG AA.
 - **Libraries, each for one job:**
   - Tailwind CSS: utility styling on top of the tokens.
-  - Radix UI primitives: accessible dialogs, sheets and tooltips.
+  - Radix UI primitives: accessible dialogs, sheets, menus and tooltips.
   - Motion: animation.
   - TanStack Query: server state (who is logged in, sending questions).
   - React Router: two routes, the login page and the chat.

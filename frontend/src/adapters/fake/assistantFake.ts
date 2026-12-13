@@ -1,6 +1,6 @@
 import { titleFor, type Answer, type Chat, type ChatSummary } from '../../domain/conversation'
 import { Problem, defaultMessage } from '../../domain/problems'
-import type { Usage } from '../../domain/usage'
+import { nextUtcMidnight, type Usage } from '../../domain/usage'
 import type { AssistantPort } from '../../ports/assistant'
 
 export interface FakeAssistant extends AssistantPort {
@@ -32,7 +32,7 @@ export const FAKE_USAGE: Usage = {
   questionsPerDay: 60,
   spendTodayUsd: 0.0042,
   dailySpendLimitUsd: 0.5,
-  resetsAt: new Date('2026-12-13T00:00:00Z'),
+  resetsAt: nextUtcMidnight(new Date()),
 }
 
 /** An assistant without a backend: answers every question the same way, keeps chats. */
@@ -73,6 +73,9 @@ export function createFakeAssistant({
       const chat = stored.get(id)
       if (!chat) throw new Problem('not-found', defaultMessage('not-found'))
       return { id: chat.id, title: chat.title, messages: chat.messages }
+    },
+    async deleteChat(id) {
+      if (!stored.delete(id)) throw new Problem('not-found', defaultMessage('not-found'))
     },
     async usage() {
       return usage

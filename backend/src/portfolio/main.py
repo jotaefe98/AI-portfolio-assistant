@@ -23,7 +23,7 @@ from portfolio.adapters.outbound.llm.litellm_providers import (
 from portfolio.adapters.outbound.llm.prices import PRICE_TABLE
 from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
 from portfolio.application.ask import AskQuestion
-from portfolio.application.chats import ListChats, OpenChat
+from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import CheckLimits, ShowUsage
 from portfolio.application.model_gateway import ModelGateway
@@ -47,10 +47,13 @@ def create_app(
     engine = create_async_engine(str(settings.database_url), pool_pre_ping=True)
     engines = [engine]
     gateway = ModelGateway(
-        chat=LiteLLMChatProvider(models.chat_model),
-        embeddings=LiteLLMEmbeddingProvider(models.embedding_model, EMBEDDING_DIMENSIONS),
+        chat=LiteLLMChatProvider(models.chat_model, models.model_timeout_seconds),
+        embeddings=LiteLLMEmbeddingProvider(
+            models.embedding_model, EMBEDDING_DIMENSIONS, models.model_timeout_seconds
+        ),
         prices=PRICE_TABLE,
         usage_log=PostgresUsageLog(engine),
+        timeout_seconds=models.model_timeout_seconds,
     )
     login_sessions = PostgresLoginSessions(engine)
     audiences = PostgresAudienceDirectory(engine)
@@ -84,6 +87,7 @@ def create_app(
         authenticate=Authenticate(login_sessions),
         log_out=LogOut(login_sessions),
         audiences=audiences,
+        candidate=assistant.candidate_name,
         secure_cookie=assistant.secure_cookie,
         dev_log_in=dev_log_in,
     )
@@ -95,5 +99,6 @@ def create_app(
         ask=ask,
         list_chats=ListChats(sessions),
         open_chat=OpenChat(sessions, history),
+        delete_chat=DeleteChat(sessions),
         show_usage=show_usage,
     )

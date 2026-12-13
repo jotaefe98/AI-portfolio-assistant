@@ -19,10 +19,10 @@ class Limit(StrEnum):
     GLOBAL_MONTHLY_SPEND = "global_monthly_spend"
 
 
-_TODAYS_BUDGET = "The assistant has reached today's budget. Please come back tomorrow."
+_TODAYS_BUDGET = "The assistant has reached today's budget. It resets at 00:00 UTC."
 _MESSAGES = {
     Limit.QUESTIONS_PER_MINUTE: "That is a lot of questions at once. Wait a minute and try again.",
-    Limit.QUESTIONS_PER_DAY: "You have reached today's question limit. Come back tomorrow.",
+    Limit.QUESTIONS_PER_DAY: "You have reached today's question limit. It resets at 00:00 UTC.",
     Limit.USER_DAILY_SPEND: _TODAYS_BUDGET,
     Limit.TENANT_DAILY_SPEND: _TODAYS_BUDGET,
     Limit.GLOBAL_DAILY_SPEND: _TODAYS_BUDGET,

@@ -8,6 +8,8 @@ export interface AssistantPort {
   chats(signal?: AbortSignal): Promise<ChatSummary[]>
   /** One chat with every message. Fails as 'not-found' if it is not theirs. */
   chat(id: string, signal?: AbortSignal): Promise<Chat>
+  /** Deletes one of the person's chats. Fails as 'not-found' if it is not theirs. */
+  deleteChat(id: string): Promise<void>
   /** The person's own questions and spend today, against their limits. */
   usage(signal?: AbortSignal): Promise<Usage>
 }
