@@ -120,14 +120,22 @@ def test_good_answer_fixture_is_valid_json() -> None:
     assert json.loads(GOOD)["answered"] is True
 
 
-def test_a_login_link_sets_an_http_only_session_cookie_and_works_once() -> None:
+def test_a_login_link_sets_an_http_only_session_cookie() -> None:
     client = _client(Harness(GOOD), logged_in=False)
     response = client.post("/api/login", json={"token": LINK})
     assert response.status_code == 200
     assert response.json() == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
-    assert client.post("/api/login", json={"token": LINK}).status_code == 401
+
+
+def test_opening_the_link_again_on_a_signed_in_device_keeps_its_session() -> None:
+    client = _client(Harness(GOOD), logged_in=False)
+    assert client.post("/api/login", json={"token": LINK}).status_code == 200
+    again = client.post("/api/login", json={"token": LINK})
+    assert again.status_code == 200 and "set-cookie" not in again.headers
+    assert client.get("/api/me").status_code == 200
+    assert client.post("/api/login", json={"token": "made-up"}).status_code == 401
 
 
 def test_me_shows_name_and_company_but_never_the_notes() -> None:

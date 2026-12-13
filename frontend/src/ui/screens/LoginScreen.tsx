@@ -24,7 +24,10 @@ export function LoginScreen() {
   const session = useSession()
 
   if (login.status === 'signed-in') return <Navigate to="/" replace />
-  if (login.status === 'no-link' && session.status === 'signed-in') return <Navigate to="/" replace />
+  // Already signed in on this device: an old or expired link still leads to the chat.
+  if (login.status !== 'signing-in' && login.status !== 'unavailable' && session.status === 'signed-in') {
+    return <Navigate to="/" replace />
+  }
 
   return (
     <CenteredCard>
@@ -38,7 +41,7 @@ export function LoginScreen() {
         <>
           <h1 className="text-lg font-semibold">This link no longer works</h1>
           <p className="mt-2 text-sm text-fg-muted">
-            Login links work once and expire after a week. Ask the person who sent it for a new one.
+            Login links expire after a week. Ask the person who sent it for a new one.
           </p>
         </>
       )}

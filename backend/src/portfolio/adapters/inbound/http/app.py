@@ -274,18 +274,21 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
         )
 
     @app.post("/api/login", responses={401: {}})
-    async def log_in(body: LoginRequest, response: Response) -> MeResponse:
-        """Exchanges a one-time login link token for a login session cookie."""
+    async def log_in(body: LoginRequest, request: Request, response: Response) -> MeResponse:
+        """Exchanges a login link token for a login session cookie. A device already signed in
+        as the link's person keeps its session."""
         try:
-            logged_in = await access.log_in.execute(body.token)
+            logged_in = await access.log_in.execute(body.token, request.cookies.get(SESSION_COOKIE))
         except InvalidLogin:
             raise HTTPException(
                 status.HTTP_401_UNAUTHORIZED,
-                "This login link is not valid. It may have been used or have expired.",
+                "This login link is not valid. It may have expired.",
             ) from None
         return await start_session(logged_in, response)
 
     async def start_session(logged_in: LoggedIn, response: Response) -> MeResponse:
+        if logged_in.session_token is None:  # already signed in on this device: keep it
+            return await me_of(logged_in.asker)
         response.set_cookie(
             SESSION_COOKIE,
             logged_in.session_token,

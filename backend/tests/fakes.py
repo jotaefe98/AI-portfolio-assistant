@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+from portfolio.application.ports import Redeemed
 from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.ingestion import Chunk, SourceDocument
 from portfolio.domain.model_usage import (
@@ -236,12 +237,19 @@ class FakeLoginSessions:
         self.sessions: dict[str, Asker] = {}
 
     async def redeem(
-        self, link_hash: str, session_hash: str, session_expires_at: datetime
-    ) -> Asker | None:
-        asker = self.links.pop(link_hash, None)
-        if asker is not None:
-            self.sessions[session_hash] = asker
-        return asker
+        self,
+        link_hash: str,
+        session_hash: str,
+        session_expires_at: datetime,
+        current_session_hash: str | None = None,
+    ) -> Redeemed | None:
+        asker = self.links.get(link_hash)
+        if asker is None:
+            return None
+        if current_session_hash and self.sessions.get(current_session_hash) == asker:
+            return Redeemed(asker=asker, new_session=False)
+        self.sessions[session_hash] = asker
+        return Redeemed(asker=asker, new_session=True)
 
     async def resolve(self, session_hash: str) -> Asker | None:
         return self.sessions.get(session_hash)

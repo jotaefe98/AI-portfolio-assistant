@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createFakeAuth } from '../../adapters/fake/authFake'
 import { Problem } from '../../domain/problems'
@@ -24,7 +24,7 @@ describe('logging in', () => {
     expect(auth.redeemed).toEqual(['good-token'])
   })
 
-  it('explains a used or expired link', async () => {
+  it('explains an expired link', async () => {
     const auth = createFakeAuth({ validTokens: [] })
     const { router } = renderRoutes(routes, '/login#token=used-token', fakePorts({ auth }))
     expect(await screen.findByText('This link no longer works')).toBeInTheDocument()
@@ -81,5 +81,12 @@ describe('the session', () => {
     expect(await screen.findByText('Hi Alex, from Example Co')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     expect(auth.redeemed).toEqual(['dev-login'])
+  })
+
+  it('goes straight to the chat when an expired link is opened on a signed-in device', async () => {
+    const auth = createFakeAuth({ signedIn: true, validTokens: [] })
+    const { router } = renderRoutes(routes, '/login#token=old-token', fakePorts({ auth }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(screen.queryByText('This link no longer works')).not.toBeInTheDocument()
   })
 })

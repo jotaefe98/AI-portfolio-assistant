@@ -1,6 +1,7 @@
 """Ports: what the application needs from the outside world. Adapters implement them."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
@@ -177,13 +178,28 @@ class AudienceDirectory(Protocol):
         ...
 
 
+@dataclass(frozen=True, slots=True)
+class Redeemed:
+    """Who a login link signed in, and whether a new session was opened for it (False when
+    the device was already signed in as that person)."""
+
+    asker: Asker
+    new_session: bool
+
+
 class LoginSessions(Protocol):
     """Login links and sessions, by token hash. These run before the tenant is known."""
 
     async def redeem(
-        self, link_hash: str, session_hash: str, session_expires_at: datetime
-    ) -> Asker | None:
-        """Spends a login link once and opens a session. None for any invalid link."""
+        self,
+        link_hash: str,
+        session_hash: str,
+        session_expires_at: datetime,
+        current_session_hash: str | None = None,
+    ) -> Redeemed | None:
+        """Opens a session with a valid login link (and counts the use), or, when the current
+        session already belongs to the link's person, keeps that one. None for any invalid
+        link."""
         ...
 
     async def resolve(self, session_hash: str) -> Asker | None:

@@ -10,7 +10,8 @@ export interface FakeAuth extends AuthPort {
 const notLoggedIn = () => new Problem('not-logged-in', defaultMessage('not-logged-in'))
 
 /**
- * Sign-in without a backend. `validTokens` work once each; `signedIn` starts with a session.
+ * Sign-in without a backend. `validTokens` work until the test ends, on any number of
+ * sign-ins (as real links do until they expire); `signedIn` starts with a session.
  */
 export function createFakeAuth({
   person = { name: 'Alex', company: 'Example Co', candidate: 'Sam Rivera' },
@@ -18,14 +19,14 @@ export function createFakeAuth({
   signedIn = false,
   devLogin = false,
 }: { person?: Me; validTokens?: string[]; signedIn?: boolean; devLogin?: boolean } = {}): FakeAuth {
-  const unused = new Set(validTokens)
+  const valid = new Set(validTokens)
   let current: Me | null = signedIn ? person : null
   const redeemed: string[] = []
   const auth: FakeAuth = {
     redeemed,
     async logIn(token) {
       redeemed.push(token)
-      if (!unused.delete(token)) throw notLoggedIn()
+      if (!valid.has(token)) throw notLoggedIn()
       current = person
       return person
     },

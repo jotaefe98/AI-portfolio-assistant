@@ -220,7 +220,10 @@ async def _run(args: argparse.Namespace, database_url: str) -> None:
                     sys.exit(f"No user with email {args.email!r}. Add it first: user add")
                 base_url = os.environ.get("APP_BASE_URL", DEFAULT_APP_BASE_URL).rstrip("/")
                 print(f"{base_url}/login#token={link.token}")
-                print(f"Works once, until {link.expires_at:%Y-%m-%d %H:%M} UTC. Send it yourself.")
+                print(
+                    f"Works on any device until {link.expires_at:%Y-%m-%d %H:%M} UTC."
+                    " Send it yourself."
+                )
             case "ingest":
                 await _ingest(engine, Path(args.path), args.tenant)
             case "eval-retrieval":
@@ -257,7 +260,7 @@ def main(argv: list[str] | None = None) -> None:
     user_note.add_argument("email")
     user_note.add_argument("--note", required=True)
 
-    login_link = actions.add_parser("login-link", help="create a one-time login link")
+    login_link = actions.add_parser("login-link", help="create a login link")
     login_link.add_argument("email")
 
     ingest = actions.add_parser("ingest", help="ingest a Markdown file or a folder of them")

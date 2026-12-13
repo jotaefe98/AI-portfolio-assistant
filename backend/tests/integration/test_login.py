@@ -13,7 +13,7 @@ from portfolio.adapters.outbound.db.access_admin import PostgresAccessAdmin
 from portfolio.adapters.outbound.db.login_sessions import PostgresLoginSessions
 from portfolio.adapters.outbound.db.tables import allowed_users, auth_sessions, login_tokens
 from portfolio.application.access import Authenticate, IssueLoginLink, LogIn, LogOut
-from portfolio.domain.access import InvalidLogin
+from portfolio.domain.access import InvalidLogin, hash_token
 from tests.integration.conftest import TwoTenants
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
@@ -46,14 +46,48 @@ async def test_a_login_link_opens_a_session_for_its_user_and_tenant(
     assert await Authenticate(sessions).execute(logged_in.session_token) == two_tenants.a_asker
 
 
-async def test_a_link_works_only_once(
+async def _uses(owner_engine: AsyncEngine, link: str) -> int:
+    async with owner_engine.connect() as connection:
+        query = select(login_tokens.c.uses).where(login_tokens.c.token_hash == hash_token(link))
+        uses: int = (await connection.execute(query)).scalar_one()
+    return uses
+
+
+async def test_a_link_signs_in_any_number_of_devices_and_counts_them(
+    owner_engine: AsyncEngine, app_engine: AsyncEngine, two_tenants: TwoTenants
+) -> None:
+    link = await _link_for(owner_engine, await _email(owner_engine, two_tenants))
+    sessions = PostgresLoginSessions(app_engine)
+    devices = [await LogIn(sessions).execute(link) for _ in range(4)]
+    tokens = {device.session_token for device in devices}
+    assert None not in tokens and len(tokens) == 4
+    for device in devices:
+        assert await Authenticate(sessions).execute(device.session_token) == two_tenants.a_asker
+    assert await _uses(owner_engine, link) == 4
+
+
+async def test_opening_the_link_again_on_a_signed_in_device_keeps_its_session(
     owner_engine: AsyncEngine, app_engine: AsyncEngine, two_tenants: TwoTenants
 ) -> None:
     link = await _link_for(owner_engine, await _email(owner_engine, two_tenants))
     log_in = LogIn(PostgresLoginSessions(app_engine))
-    await log_in.execute(link)
-    with pytest.raises(InvalidLogin):
-        await log_in.execute(link)
+    first = await log_in.execute(link)
+    again = await log_in.execute(link, first.session_token)
+    assert again.session_token is None and again.asker == two_tenants.a_asker
+    assert await _uses(owner_engine, link) == 1
+
+
+async def test_another_persons_session_does_not_count_as_signed_in(
+    owner_engine: AsyncEngine, app_engine: AsyncEngine, two_tenants: TwoTenants
+) -> None:
+    async with owner_engine.connect() as connection:
+        query = select(allowed_users.c.email).where(allowed_users.c.id == two_tenants.b.user_id)
+        b_email: str = (await connection.execute(query)).scalar_one()
+    log_in = LogIn(PostgresLoginSessions(app_engine))
+    b_device = await log_in.execute(await _link_for(owner_engine, b_email))
+    a_link = await _link_for(owner_engine, await _email(owner_engine, two_tenants))
+    switched = await log_in.execute(a_link, b_device.session_token)
+    assert switched.session_token is not None and switched.asker == two_tenants.a_asker
 
 
 async def test_unknown_and_expired_links_fail_the_same_way(
@@ -106,6 +140,7 @@ async def test_logging_out_ends_the_session(
     logged_in = await LogIn(sessions).execute(
         await _link_for(owner_engine, await _email(owner_engine, two_tenants))
     )
+    assert logged_in.session_token is not None
     await LogOut(sessions).execute(logged_in.session_token)
     assert await Authenticate(sessions).execute(logged_in.session_token) is None
 
