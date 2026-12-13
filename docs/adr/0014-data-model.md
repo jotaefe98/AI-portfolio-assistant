@@ -39,6 +39,10 @@ Core entities and relationships:
   *Multi-tenancy*), and a deleted chat keeps its link to them, so its cost still counts
   against the spend limits.
 
+**Nothing is deleted, only flagged.** Deleting marks a row (`deleted_at` on chats, `status`
+on tenants, `ended_at` on login sessions) and every query treats it as gone; the row stays.
+A real deletion is made only when it is decided explicitly for that case.
+
 This doc describes entities and relationships, not every column. The database
 migrations are the source of truth for columns and types (look for *Datastore*).
 

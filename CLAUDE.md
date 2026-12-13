@@ -1,6 +1,6 @@
 # AI-portfolio-assistant
 
-- **Version:** 1.1
+- **Version:** 1.2
 
 An AI assistant that knows Juan Canales's career and projects. It walks a hiring team
 through that career and explains the stack and the technical decisions behind the
@@ -54,6 +54,9 @@ LiteLLM · PostHog · containers, hosted on Google Cloud and portable to other p
     material, real people's data or anything from `_private/`. Examples and seed data are
     fictional. Private context goes in `CLAUDE.local.md` (gitignored). Details: look for
     *Repository hygiene*.
+11. **Never delete data, flag it.** Deleting something marks it (`deleted_at`, a status,
+    an end time) and every query then treats it as gone; the rows stay. A real deletion
+    happens only when Juan asks for that case explicitly. Details: look for *Data model*.
 
 ## Where to find more (read only when relevant)
 
