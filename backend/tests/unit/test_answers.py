@@ -11,6 +11,7 @@ from portfolio.domain.answers import (
     parse_answer,
 )
 from portfolio.domain.prompting import (
+    LANGUAGE_REMINDER,
     Audience,
     Turn,
     build_messages,
@@ -208,7 +209,7 @@ def test_the_notes_go_in_the_system_message_and_the_question_stays_user_input() 
     assert [(m.role, m.content) for m in conversation] == [
         ("user", "hi"),
         ("assistant", "hello"),
-        ("user", "Q?"),
+        ("user", f"Q?{LANGUAGE_REMINDER}"),
     ]
     assert all(AUDIENCE.person_note not in m.content for m in conversation)
 

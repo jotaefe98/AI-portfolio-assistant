@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.12
+- **Version:** 1.13
 - **Date:** 2026-12-12
 
 ## Context
@@ -42,26 +42,28 @@ the same idea on the frontend means one mental model for the whole system.
     says to ask Juan for a new one; visiting without a link says the assistant is
     invitation-only.
   - **Chat** (also the start screen; there is no separate home page):
-    - A new chat shows a welcome card with the person's name and company, then "What
+    - A new chat shows a welcome card with the person's name, then "What
       would you like to know?" and suggested questions (a curated list for now).
     - Questions on the right, answers on the left, no avatars.
     - Numbered source pills under each answer open the document title and the exact
       quote. "Not in my sources" answers look muted; a "low confidence" tag appears only
       when it applies.
-    - A copy action on answers; a thinking indicator while waiting.
+    - A copy action on answers (its tick shows only once the text is really copied); a
+      thinking indicator while waiting.
     - A pill composer pinned at the bottom, with the line "Answers come only from the
       candidate's documents, always with sources." While it is not focused, a short white
       light runs around its outline (first after a few seconds, then now and then), at one
       speed and length. It runs on one shared clock with the synthwave button's shine, so
       the two flash together; while the box is focused its light skips its turns and then
       rejoins the same rhythm.
-    - Limits and outages show as a banner above the composer.
-  - **Settings:** account (name and company, read only), how Jotabot is built (links to
+    - Limits and outages show as a banner above the composer, with "Try again" to send the
+      same question again (after a limit, once it has passed).
+  - **Settings:** account (name, read only), how Jotabot is built (links to
     the public repo), what is stored and why, and log out.
 - **Navigation:** one menu: New chat at the top, then every past chat (titled by its first
   question, no model call) in a scrolling list, and the account pinned at the bottom,
   which opens Settings. No bottom bar or rail. Hovering a chat highlights it and shows a
-  "…" button (always shown on touch screens); its menu has one option, a red Delete. A long
+  "…" button (always shown on touch screens); its menu has one option, a red Delete, which asks "Delete chat?" before deleting. A long
   title fades out rather than ending in "…", so it is not confused with that button.
   Jotabot's name at the top of the menu also opens a new chat. On a new chat already,
   neither does anything, so a question being typed is kept.

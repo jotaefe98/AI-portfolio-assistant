@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FAKE_ANSWER, createFakeAssistant } from '../../adapters/fake/assistantFake'
 import { routes } from '../../app/routes'
@@ -71,13 +71,15 @@ describe('chatting', () => {
     expect(screen.queryByText('Not sent')).not.toBeInTheDocument()
   })
 
-  it("shows a limit's own message and offers no retry", async () => {
+  it("shows a limit's own message, and sends the question again once the limit has passed", async () => {
     const assistant = createFakeAssistant()
     assistant.failNext(new Problem('limit-reached', 'Wait a minute and try again.'))
     renderRoutes(routes, '/chat', fakePorts({ assistant }))
     await typeAndSend('One more?')
     expect(await screen.findByText('Wait a minute and try again.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(FAKE_ANSWER.text)).toBeInTheDocument()
+    expect(screen.queryByText('Not sent')).not.toBeInTheDocument()
   })
 
   it('reopens a past chat from the menu, showing an unanswered reply as such', async () => {
@@ -100,10 +102,27 @@ describe('chatting', () => {
     const options = await screen.findByRole('menu')
     expect(within(options).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Delete'])
     fireEvent.click(within(options).getByRole('menuitem', { name: 'Delete' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete chat?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('What would you like to know?')).toBeInTheDocument()
     expect(await assistant.chats()).toEqual([])
     expect(screen.queryByRole('link', { name: 'Earlier question' })).not.toBeInTheDocument()
   })
+  it('keeps the chat when deleting is cancelled', async () => {
+    const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
+    renderRoutes(routes, '/chat/past-1', fakePorts({ assistant }))
+    expect(await screen.findByText('That is not in my documents.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog')
+    fireEvent.keyDown(within(menu).getByRole('button', { name: 'Options for Earlier question' }), { key: 'Enter' })
+    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Delete' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete chat?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(await assistant.chats()).toHaveLength(1)
+    expect(screen.getByText('That is not in my documents.')).toBeInTheDocument()
+  })
+
 
   it('opens a chat "…" menu with a finger only on a tap, not when the touch scrolls', async () => {
     const assistant = createFakeAssistant({ chats: [PAST_CHAT] })

@@ -109,12 +109,12 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
           <div className="mb-3">
             <Banner
               tone={chat.problem.kind === 'limit-reached' ? 'warning' : 'error'}
+              // A question stopped by a limit can be sent again once it has passed, without
+              // typing it again.
               action={
-                chat.problem.kind === 'limit-reached' ? undefined : (
-                  <Button variant="secondary" className="h-9 px-4" onClick={chat.retry}>
-                    Try again
-                  </Button>
-                )
+                <Button variant="secondary" className="h-9 px-4" onClick={chat.retry}>
+                  Try again
+                </Button>
               }
             >
               {chat.problem.message}

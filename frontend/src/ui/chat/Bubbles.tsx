@@ -36,8 +36,15 @@ interface AnswerBubbleProps {
 
 export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
   const [copied, setCopied] = useState(false)
+  // The tick shows only once the text is really copied (browsers refuse the clipboard on
+  // plain-HTTP addresses, and the user can deny it).
   const copy = async () => {
-    await navigator.clipboard?.writeText(answer.text)
+    try {
+      if (!navigator.clipboard) return
+      await navigator.clipboard.writeText(answer.text)
+    } catch {
+      return
+    }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }

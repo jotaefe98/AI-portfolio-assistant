@@ -2,7 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createFakeAuth } from '../../adapters/fake/authFake'
 import { Problem } from '../../domain/problems'
+import { createQueryClient } from '../../app/queryClient'
 import { routes } from '../../app/routes'
+import { CHATS_KEY } from '../../hooks/useChats'
+import { SESSION_KEY } from '../../hooks/useSession'
 import { fakePorts, renderRoutes } from '../../test/render'
 
 describe('logging in', () => {
@@ -66,6 +69,16 @@ describe('the session', () => {
     const { router } = renderRoutes(routes, '/login')
     expect(await screen.findByText(/Hi Alex/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('shows nothing of the person signed in before when a link signs in someone else', async () => {
+    const queryClient = createQueryClient({ retry: false })
+    queryClient.setQueryData(SESSION_KEY, { name: 'Alex', candidate: 'Sam Rivera' })
+    queryClient.setQueryData(CHATS_KEY, [{ id: 'old', title: 'Alex chat', updatedAt: '2026-01-01T00:00:00Z' }])
+    const auth = createFakeAuth({ person: { name: 'Priya', candidate: 'Sam Rivera' }, validTokens: ['t'] })
+    renderRoutes(routes, '/login#token=t', fakePorts({ auth }), { queryClient })
+    expect(await screen.findByText('Hi Priya')).toBeInTheDocument()
+    expect(queryClient.getQueryData(CHATS_KEY)).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 'old' })]))
   })
 
   it('logs out from Settings', async () => {

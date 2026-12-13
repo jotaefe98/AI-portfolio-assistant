@@ -21,7 +21,12 @@ export function useLogin(token: string | null): { status: LoginStatus; retry: ()
   const startedFor = useRef<string | null>(null)
   const mutation = useMutation({
     mutationFn: (key: string) => (key === DEV && auth.devLogIn ? auth.devLogIn() : auth.logIn(key)),
-    onSuccess: (me) => queryClient.setQueryData(SESSION_KEY, me),
+    onSuccess: (me) => {
+      // A link may sign in someone else on this browser: nothing cached for the person
+      // before (their chats, their usage) may show for the new one.
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] })
+      queryClient.setQueryData(SESSION_KEY, me)
+    },
     // A rejected link does not mean this device's session has ended.
     meta: { ownSessionUnaffected: true },
   })
