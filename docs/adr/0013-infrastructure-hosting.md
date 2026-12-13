@@ -1,7 +1,7 @@
 # 0013. Infrastructure and hosting
 
 - **Status:** Proposed
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-12
 
 This is the only document that names cloud providers and their products. Other ADRs refer
@@ -18,7 +18,7 @@ Run on **Google Cloud** first:
 | Need | Google Cloud (now) | AWS equivalent (if we move) |
 |---|---|---|
 | Run the backend and frontend containers (separate services) | Cloud Run | App Runner or ECS Fargate |
-| Managed Postgres with pgvector | Cloud SQL for PostgreSQL | RDS for PostgreSQL |
+| Managed Postgres with pgvector | Neon (serverless Postgres, EU region: Frankfurt) | Neon stays, or RDS for PostgreSQL |
 | Container images | Artifact Registry | ECR |
 | Secrets, injected as env vars | Secret Manager | Secrets Manager |
 | Collecting stdout logs | Cloud Logging | CloudWatch Logs |
@@ -33,6 +33,8 @@ A deploy is a Terraform apply with the new image tags (when it runs is decided i
 - Migrations run as a one-off job before the new backend version goes live (look for *CI/CD*).
 
 ## Alternatives considered
+- **Cloud SQL for PostgreSQL.** It runs all the time, so it would be the main fixed cost of
+  a low-traffic app, and it ties the database to Google Cloud.
 - **Kubernetes (GKE/EKS).** It is too much operational overhead for two small services.
 - **VMs.** They need patching and manual scaling, and they are harder to make repeatable.
 - **Provider CLIs or console clicks for deploys.** They are not repeatable or reviewable,
@@ -44,12 +46,13 @@ A deploy is a Terraform apply with the new image tags (when it runs is decided i
 
 ## Consequences
 - Cloud Run scales to zero, so the app costs little when idle but may have cold starts.
-- Cloud SQL runs all the time, so it is the main fixed cost.
+- Neon scales to zero like Cloud Run, so an idle app has almost no fixed cost; the first
+  query after a pause waits for the database to wake up.
+- Neon is not tied to Google Cloud, so moving clouds does not mean moving the database.
+- The database roles and pgvector were created once by hand in Neon, not by Terraform yet.
 - Moving to AWS means filling in the right-hand column: new Terraform resources, with no
   application code changes.
 - Infrastructure changes are reviewed in pull requests like any other code.
 
 ## Open questions
 - Terraform layout: one root per environment, and whether to split the infrastructure into modules.
-- Region (an EU region, for GDPR).
-- Whether a cheaper serverless Postgres fits better than Cloud SQL for a low-traffic app.
