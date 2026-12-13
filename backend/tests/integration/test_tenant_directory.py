@@ -23,7 +23,7 @@ async def directory(owner_engine: AsyncEngine) -> AsyncIterator[TenantDirectory]
 
 async def test_creates_and_finds_a_tenant_by_name(directory: TenantDirectory) -> None:
     name = f"directory-test-{uuid4()}"
-    created = await directory.create(name, "A fictional note.")
+    created = await directory.create(name)
     assert await directory.find_by_name(name) == created
     assert name in await directory.list_names()
 

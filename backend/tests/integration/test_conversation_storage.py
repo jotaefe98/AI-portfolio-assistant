@@ -26,7 +26,7 @@ from portfolio.application.ports import AudienceDirectory, ChatHistory, ChatSess
 from portfolio.domain.answers import Confidence
 from portfolio.domain.chat import AnswerRecord, CitedSource
 from portfolio.domain.model_usage import CallContext, ModelUsage, Operation
-from portfolio.domain.prompting import Turn
+from portfolio.domain.prompting import Audience, Turn
 from tests.integration.conftest import TwoTenants
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
@@ -72,7 +72,7 @@ async def test_another_tenant_can_neither_read_nor_write_a_sessions_history(
         await history.append(b.scope, session.id, Turn("user", "sneaky"))
 
 
-async def test_the_audience_includes_both_notes(
+async def test_the_audience_is_the_persons_name_and_note_only(
     app_engine: AsyncEngine, owner_engine: AsyncEngine, two_tenants: TwoTenants
 ) -> None:
     a = two_tenants.a
@@ -87,12 +87,7 @@ async def test_the_audience_includes_both_notes(
         )
     directory: AudienceDirectory = PostgresAudienceDirectory(app_engine)
     audience = await directory.get(a.scope, a.user_id)
-    assert audience is not None
-    assert (audience.person, audience.company_note, audience.person_note) == (
-        "User A",
-        "Co note",
-        "Person note",
-    )
+    assert audience == Audience(person="User A", person_note="Person note")
 
 
 async def test_a_user_of_another_tenant_has_no_audience(

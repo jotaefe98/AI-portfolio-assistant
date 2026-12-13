@@ -56,7 +56,7 @@ docker compose run --rm admin user add alex@example.test --tenant "Example Co" -
 docker compose run --rm admin login-link alex@example.test
 ```
 
-Other access commands: `tenant note`, `user note`, `tenant archive` (ends access at once).
+Other access commands: `user note`, `tenant archive` (ends access at once).
 
 **Dev mode:** the local setup opens the app already signed in as `alex@example.test` (add
 that person first, as above), so no login link is needed. It is on only in `compose.yaml`;
@@ -76,7 +76,7 @@ Admin CLI (create tenants, ingest documents), from the same image as the API. In
 calls the embedding model, so it needs `GEMINI_API_KEY` in `.env`. The examples are fictional:
 
 ```bash
-docker compose run --rm admin tenant create "Example Co" --note "Fictional company."
+docker compose run --rm admin tenant create "Example Co"
 ```
 
 ```bash

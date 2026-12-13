@@ -65,7 +65,6 @@ class LoginRequest(BaseModel):
 
 class MeResponse(BaseModel):
     name: str
-    company: str
     # Whose career the assistant presents, so the app can name them.
     candidate: str
 
@@ -269,9 +268,7 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
         if audience is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in.")
         # Name and company only: the context notes never leave the server.
-        return MeResponse(
-            name=audience.person, company=audience.company, candidate=access.candidate
-        )
+        return MeResponse(name=audience.person, candidate=access.candidate)
 
     @app.post("/api/login", responses={401: {}})
     async def log_in(body: LoginRequest, request: Request, response: Response) -> MeResponse:

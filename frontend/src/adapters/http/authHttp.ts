@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { AuthPort } from '../../ports/auth'
 import type { HttpClient } from './client'
 
-const meSchema = z.object({ name: z.string(), company: z.string(), candidate: z.string() })
+const meSchema = z.object({ name: z.string(), candidate: z.string() })
 
 export function createAuthHttp(client: HttpClient, { devLogin = false } = {}): AuthPort {
   const auth: AuthPort = {

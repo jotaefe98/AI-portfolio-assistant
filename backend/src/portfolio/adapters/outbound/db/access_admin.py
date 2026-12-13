@@ -46,11 +46,6 @@ class PostgresAccessAdmin:
             user_id: UUID | None = (await connection.execute(query)).scalar_one_or_none()
         return user_id
 
-    async def set_tenant_note(self, scope: TenantScope, note: str) -> None:
-        statement = update(tenants).where(tenants.c.id == scope.tenant_id).values(context_note=note)
-        async with self._engine.begin() as connection:
-            await connection.execute(statement)
-
     async def set_user_note(self, user_id: UUID, note: str) -> None:
         statement = (
             update(allowed_users).where(allowed_users.c.id == user_id).values(context_note=note)

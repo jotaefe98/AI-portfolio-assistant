@@ -9,7 +9,7 @@ describe('logging in', () => {
   it('signs in with the link, greets the person and removes the token from the address', async () => {
     const auth = createFakeAuth({ validTokens: ['good-token'] })
     const { router } = renderRoutes(routes, '/login#token=good-token', fakePorts({ auth }))
-    expect(await screen.findByText('Hi Alex, from Example Co')).toBeInTheDocument()
+    expect(await screen.findByText('Hi Alex')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     expect(router.state.location.hash).toBe('')
     expect(auth.redeemed).toEqual(['good-token'])
@@ -20,7 +20,7 @@ describe('logging in', () => {
     const { router } = renderRoutes(routes, '/login', fakePorts({ auth }))
     expect(await screen.findByText('Jotabot is invitation-only')).toBeInTheDocument()
     await act(() => router.navigate('/login#token=good-token'))
-    expect(await screen.findByText('Hi Alex, from Example Co')).toBeInTheDocument()
+    expect(await screen.findByText('Hi Alex')).toBeInTheDocument()
     expect(auth.redeemed).toEqual(['good-token'])
   })
 
@@ -51,7 +51,7 @@ describe('logging in', () => {
     }
     renderRoutes(routes, '/login#token=good-token', fakePorts({ auth: flaky }))
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('Hi Alex, from Example Co')).toBeInTheDocument()
+    expect(await screen.findByText('Hi Alex')).toBeInTheDocument()
   })
 })
 
@@ -78,7 +78,7 @@ describe('the session', () => {
   it('signs in by itself in local dev mode, with no link', async () => {
     const auth = createFakeAuth({ devLogin: true })
     const { router } = renderRoutes(routes, '/', fakePorts({ auth }))
-    expect(await screen.findByText('Hi Alex, from Example Co')).toBeInTheDocument()
+    expect(await screen.findByText('Hi Alex')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     expect(auth.redeemed).toEqual(['dev-login'])
   })

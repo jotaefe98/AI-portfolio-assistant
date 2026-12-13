@@ -14,7 +14,7 @@ const notLoggedIn = () => new Problem('not-logged-in', defaultMessage('not-logge
  * sign-ins (as real links do until they expire); `signedIn` starts with a session.
  */
 export function createFakeAuth({
-  person = { name: 'Alex', company: 'Example Co', candidate: 'Sam Rivera' },
+  person = { name: 'Alex', candidate: 'Sam Rivera' },
   validTokens = ['good-token'],
   signedIn = false,
   devLogin = false,

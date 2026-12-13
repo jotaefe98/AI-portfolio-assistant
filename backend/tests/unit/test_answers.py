@@ -24,10 +24,11 @@ SOURCES = [
     RetrievedChunk(uuid4(), uuid4(), "Project", "p.md", "Driving distance fell by 14 percent."),
 ]
 AUDIENCE = Audience(
-    company="Example Co",
-    company_note="Delivery software company that values reliability and cost visibility above all.",
     person="Alex",
-    person_note="Product manager reviewing the application, wants the big picture.",
+    person_note=(
+        "Product manager reviewing the application, wants the big picture. Her team values"
+        " reliability and cost visibility above all."
+    ),
 )
 
 
@@ -166,11 +167,11 @@ def test_conversational_must_be_a_boolean() -> None:
 
 def test_the_prompt_names_who_is_asking_and_keeps_the_assistant_on_topic() -> None:
     [system, _] = build_messages("Sam Example", AUDIENCE, SOURCES, [], "Q?")
-    assert "You are talking with Alex from Example Co" in system.content
+    assert "You are talking with Alex, who" in system.content
     assert "This assistant itself" in system.content
     assert "call to action" in system.content
     assert "never write source numbers" in system.content
-    assert "use the audience notes" in system.content
+    assert "use the audience note" in system.content
 
 
 @pytest.mark.parametrize(
@@ -201,14 +202,15 @@ def test_the_notes_go_in_the_system_message_and_the_question_stays_user_input() 
     )
     system, *conversation = messages
     assert system.role == "system"
-    assert AUDIENCE.company_note in system.content and AUDIENCE.person_note in system.content
+    assert AUDIENCE.person_note in system.content
+    assert "Example Co" not in system.content
     assert "[1] Career" in system.content and "[2] Project" in system.content
     assert [(m.role, m.content) for m in conversation] == [
         ("user", "hi"),
         ("assistant", "hello"),
         ("user", "Q?"),
     ]
-    assert all(AUDIENCE.company_note not in m.content for m in conversation)
+    assert all(AUDIENCE.person_note not in m.content for m in conversation)
 
 
 def test_without_sources_the_prompt_says_so() -> None:

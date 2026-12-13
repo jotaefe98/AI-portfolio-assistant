@@ -37,7 +37,7 @@ PRICES = PriceTable(
 )
 ASKER = Asker(scope=TenantScope(uuid4()), user_id=uuid4())
 NOTE = "Values reliability and cost visibility more than anything else in a hire."
-AUDIENCE = Audience("Example Co", NOTE, "Alex", "")
+AUDIENCE = Audience("Alex", NOTE)
 CHUNK = RetrievedChunk(uuid4(), uuid4(), "Career", "career.md", "Sam cut p95 latency to 180 ms.")
 
 GOOD = json.dumps(
@@ -137,7 +137,7 @@ async def test_two_invalid_answers_fall_back_safely() -> None:
 
 async def test_an_answer_that_reveals_a_note_is_never_returned() -> None:
     harness = Harness(LEAKING, LEAKING)
-    result = await harness.ask.execute(ASKER, "What do you know about my company?")
+    result = await harness.ask.execute(ASKER, "What do you know about me?")
     assert NOTE not in result.answer.text
     assert result.answer.text == FALLBACK
 

@@ -1,7 +1,7 @@
 # 0014. Core data model
 
 - **Status:** Proposed
-- **Version:** 1.6
+- **Version:** 1.7
 - **Date:** 2026-12-12
 
 ## Context
@@ -11,7 +11,7 @@ and *Telemetry*). They need one place where the entities and their relationships
 ## Decision
 Core entities and relationships:
 
-- **tenants:** one per company or hiring process. Holds the tenant context note (look for *Audience context*) and a status (active, archived).
+- **tenants:** one per company or hiring process. Holds its name and a status (active, archived). Its old `context_note` column is kept but no longer read (look for *Audience context*).
 - **allowed_users:** belongs to one tenant. Holds the email, display name, user context note (look for *Audience context*) and an access expiry.
 - **login_tokens:** login links of a user. Only the token's hash is stored, with an expiry,
   how many devices it signed in and when it last did (look for *Security*).

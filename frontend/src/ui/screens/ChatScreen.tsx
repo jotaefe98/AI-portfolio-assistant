@@ -36,7 +36,7 @@ function Welcome({ onPick }: { onPick: (question: string) => void }) {
   return (
     <div className="flex flex-col gap-8 pt-2 md:pt-8">
       <Card tone="gradient" className="p-6 md:p-8">
-        <p className="text-sm text-white/80">{me ? `Hi ${me.name}, from ${me.company}` : 'Welcome'}</p>
+        <p className="text-sm text-white/80">{me ? `Hi ${me.name}` : 'Welcome'}</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
           Ask Jotabot about the candidate
         </h1>

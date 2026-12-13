@@ -1,10 +1,10 @@
 """Admin process: manage tenants and ingest documents (same image as the API).
 
-    python -m portfolio.admin tenant create "Example Co" --note "Logistics start-up..."
+    python -m portfolio.admin tenant create "Example Co"
     python -m portfolio.admin tenant list
-    python -m portfolio.admin tenant note "Example Co" --note "..."
     python -m portfolio.admin tenant archive "Example Co"            # its users lose access
-    python -m portfolio.admin user add alex@example.test --tenant "Example Co" --name Alex
+    python -m portfolio.admin user add alex@example.test --tenant "Example Co" --name Alex \\
+        --note "Who they are and why they are asking"   # steers answers, never shown
     python -m portfolio.admin user note alex@example.test --note "..."
     python -m portfolio.admin login-link alex@example.test   # prints a link; Juan sends it
     python -m portfolio.admin ingest examples/corpus                 # shared with everyone
@@ -183,14 +183,10 @@ async def _run(args: argparse.Namespace, database_url: str) -> None:
 
         match args.action:
             case "tenant" if args.tenant_action == "create":
-                note = _checked_note(args.note)
                 if await directory.find_by_name(args.name):
                     sys.exit(f"A tenant named {args.name!r} already exists")
-                scope = await directory.create(args.name, note)
+                scope = await directory.create(args.name)
                 print(f"created tenant {args.name!r} ({scope.tenant_id})")
-            case "tenant" if args.tenant_action == "note":
-                await access.set_tenant_note(await tenant(args.name), _checked_note(args.note))
-                print(f"updated the note of tenant {args.name!r}")
             case "tenant" if args.tenant_action == "archive":
                 await access.archive_tenant(await tenant(args.name))
                 print(f"archived tenant {args.name!r}: its users can no longer log in")
@@ -240,11 +236,7 @@ def main(argv: list[str] | None = None) -> None:
     tenant_actions = tenant.add_subparsers(dest="tenant_action", required=True)
     create = tenant_actions.add_parser("create")
     create.add_argument("name")
-    create.add_argument("--note", default="", help="context note that steers answers")
     tenant_actions.add_parser("list")
-    tenant_note = tenant_actions.add_parser("note", help="replace a tenant's context note")
-    tenant_note.add_argument("name")
-    tenant_note.add_argument("--note", required=True)
     archive = tenant_actions.add_parser("archive", help="end access for a tenant's users")
     archive.add_argument("name")
 

@@ -127,7 +127,7 @@ class DocumentWriter(Protocol):
 class TenantDirectory(Protocol):
     """Creates and finds tenants. Admin CLI only: the API cannot write tenants."""
 
-    async def create(self, name: str, context_note: str) -> TenantScope: ...
+    async def create(self, name: str) -> TenantScope: ...
 
     async def find_by_name(self, name: str) -> TenantScope | None: ...
 
@@ -171,7 +171,7 @@ class ChatHistory(Protocol):
 
 
 class AudienceDirectory(Protocol):
-    """Who is asking: company and person, with their private context notes."""
+    """Who is asking: the person's name and private context note."""
 
     async def get(self, scope: TenantScope, user_id: UUID) -> Audience | None:
         """None if the user does not exist in the scoped tenant."""
@@ -222,8 +222,6 @@ class AccessAdmin(Protocol):
     ) -> UUID: ...
 
     async def find_user(self, email: str) -> UUID | None: ...
-
-    async def set_tenant_note(self, scope: TenantScope, note: str) -> None: ...
 
     async def set_user_note(self, user_id: UUID, note: str) -> None: ...
 

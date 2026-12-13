@@ -124,7 +124,7 @@ def test_a_login_link_sets_an_http_only_session_cookie() -> None:
     client = _client(Harness(GOOD), logged_in=False)
     response = client.post("/api/login", json={"token": LINK})
     assert response.status_code == 200
-    assert response.json() == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
+    assert response.json() == {"name": "Alex", "candidate": "Sam Rivera"}
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
 
@@ -138,10 +138,10 @@ def test_opening_the_link_again_on_a_signed_in_device_keeps_its_session() -> Non
     assert client.post("/api/login", json={"token": "made-up"}).status_code == 401
 
 
-def test_me_shows_name_and_company_but_never_the_notes() -> None:
+def test_me_shows_the_name_but_never_the_note() -> None:
     body = _client(Harness(GOOD)).get("/api/me").json()
-    assert body == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
-    assert AUDIENCE.company_note not in str(body)
+    assert body == {"name": "Alex", "candidate": "Sam Rivera"}
+    assert AUDIENCE.person_note not in str(body)
 
 
 def test_logging_out_ends_the_session() -> None:

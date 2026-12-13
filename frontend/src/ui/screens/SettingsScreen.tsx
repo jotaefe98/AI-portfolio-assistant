@@ -109,11 +109,9 @@ export function SettingsScreen() {
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
             <dt className="text-fg-subtle">Name</dt>
             <dd>{me?.name ?? '…'}</dd>
-            <dt className="text-fg-subtle">Company</dt>
-            <dd>{me?.company ?? '…'}</dd>
           </dl>
           <p className="mt-3 text-sm text-fg-subtle">
-            Access is by invitation, so these details are set by the candidate.
+            Access is by invitation, so your name is set by the candidate.
           </p>
         </Section>
 
@@ -142,7 +140,10 @@ export function SettingsScreen() {
 
         <Section title="What is stored, and why">
           <ul className="flex list-disc flex-col gap-2 pl-5">
-            <li>Your name, email and company: to let you in and tailor answers to the role.</li>
+            <li>
+              Your name, to greet you, and the email you were invited with, which only identifies
+              your invitation: nothing is ever sent to it.
+            </li>
             <li>Your chats and their sources: so you can come back to them.</li>
             <li>The size and cost of each answer: to enforce the usage limits.</li>
             <li>A sign-in session for 30 days, kept in a cookie that scripts cannot read.</li>
