@@ -71,7 +71,6 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
     <div className="bg-chat-backdrop relative isolate flex h-dvh flex-col">
       {synthwave && <SynthwaveBackdrop />}
       <TopBar
-        className="border-b border-line/40"
         end={<SynthwaveToggle on={synthwave} onToggle={toggleSynthwave} />}
       >
         {/* A new chat has no title yet: the welcome card says what this is. */}
