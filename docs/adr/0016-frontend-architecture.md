@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.14
+- **Version:** 1.15
 - **Date:** 2026-12-12
 
 ## Context
@@ -76,8 +76,12 @@ the same idea on the frontend means one mental model for the whole system.
   - On larger screens it is a sidebar beside the content, open by default. A sidebar
     button closes it and opens it again; the choice is remembered on that device.
 - **Mobile first.** Styles start from a phone screen and add layout for larger ones.
-  On a phone, sources open in a bottom sheet; on a large screen, in a side panel. The
-  composer stays pinned above the keyboard and clear of the device's safe areas.
+  The composer stays pinned above the keyboard and clear of the device's safe areas.
+- **Sources.** Under an answer, one chip per cited section (a section cited twice shows
+  once), named by its heading and the document's kind. A chip opens the source the way
+  the menu opens, mirrored on the right: a panel beside the chat on larger screens, closed
+  until a source is opened, and a drawer on phones. It shows the whole section with the
+  quoted words highlighted, and links the answer's other sections of the same document.
 - **Look and feel.** A small in-house design system (`ui/design`) built on design tokens
   (colour, spacing, radius, motion) as CSS variables:
   - **Dark only.** No light theme and no theme switch.

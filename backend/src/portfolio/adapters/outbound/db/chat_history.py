@@ -24,6 +24,9 @@ def _to_json(answer: AnswerRecord) -> dict[str, Any]:
                 "document_title": s.document_title,
                 "source": s.source,
                 "quote": s.quote,
+                "kind": s.kind,
+                "section": s.section,
+                "context": s.context,
             }
             for s in answer.sources
         ],
@@ -42,6 +45,10 @@ def _from_json(data: dict[str, Any] | None) -> AnswerRecord | None:
                 document_title=s["document_title"],
                 source=s["source"],
                 quote=s["quote"],
+                # Answers saved before these were kept have none.
+                kind=s.get("kind", ""),
+                section=s.get("section", ""),
+                context=s.get("context", ""),
             )
             for s in data["sources"]
         ),

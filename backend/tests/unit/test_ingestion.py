@@ -1,12 +1,18 @@
+from uuid import uuid4
+
 import pytest
 
+from portfolio.domain.chat import cite
 from portfolio.domain.documents import DocumentKind
 from portfolio.domain.ingestion import (
+    ChunkParts,
     InvalidSourceDocument,
     SourceDocument,
     chunk_document,
+    chunk_parts,
     parse_source,
 )
+from portfolio.domain.retrieval import RetrievedChunk
 
 SOURCE = """---
 kind: project
@@ -89,3 +95,35 @@ def test_the_content_hash_changes_with_the_content() -> None:
     edited = parse_source(SOURCE.replace("a tenth", "a fifth"), "route-planner.md")
     assert document.content_hash == same.content_hash
     assert document.content_hash != edited.content_hash
+
+
+def test_a_chunk_reads_back_as_its_section_and_text() -> None:
+    document = SourceDocument(
+        kind=DocumentKind.PROJECT,
+        title="Route planner",
+        source="route-planner.md",
+        body="# Route planner\n\n## Results\n\n### Distance\n\nDriving fell 14 percent.",
+    )
+    (chunk,) = chunk_document(document)
+    parts = chunk_parts(chunk.content)
+    assert parts.section == "Results > Distance"
+    assert parts.text == "Driving fell 14 percent."
+
+
+def test_text_without_the_chunk_prefix_is_kept_whole() -> None:
+    assert chunk_parts("Just a sentence.") == ChunkParts(section="", text="Just a sentence.")
+
+
+def test_a_citation_keeps_its_kind_section_and_the_whole_section() -> None:
+    chunk = RetrievedChunk(
+        uuid4(),
+        uuid4(),
+        "Ardessa",
+        "ardessa.md",
+        "Ardessa > Infrastructure\n\nContainerised the API. Moved it to AWS.",
+        document_kind="career",
+    )
+    cited = cite(chunk, "Moved it to AWS.")
+    assert (cited.kind, cited.section) == ("career", "Infrastructure")
+    assert cited.context == "Containerised the API. Moved it to AWS."
+    assert cited.quote == "Moved it to AWS."

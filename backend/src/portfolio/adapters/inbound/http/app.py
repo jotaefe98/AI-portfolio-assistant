@@ -27,7 +27,7 @@ from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import ShowUsage
 from portfolio.application.ports import AudienceDirectory
 from portfolio.domain.access import SESSION_LIFETIME, InvalidLogin
-from portfolio.domain.chat import CitedSource, MessageRecord, SessionNotFound
+from portfolio.domain.chat import CitedSource, MessageRecord, SessionNotFound, cite
 from portfolio.domain.limits import LimitReached
 from portfolio.domain.model_usage import ModelCallFailed
 from portfolio.domain.tenancy import Asker, UserNotInTenant
@@ -94,6 +94,11 @@ class CitationResponse(BaseModel):
     document_title: str
     source: str
     quote: str
+    # The document's kind, the section the quote comes from, and that section's text.
+    # Empty for answers saved before they were kept.
+    kind: str = ""
+    section: str = ""
+    context: str = ""
 
 
 class UsageResponse(BaseModel):
@@ -133,6 +138,9 @@ def _citation(source: CitedSource) -> CitationResponse:
         document_title=source.document_title,
         source=source.source,
         quote=source.quote,
+        kind=source.kind,
+        section=source.section,
+        context=source.context,
     )
 
 
@@ -388,13 +396,5 @@ def _add_ask_route(app: FastAPI, ask: AskQuestion, current_asker: CurrentAsker) 
             answered=answer.answered,
             answer=answer.text,
             confidence=answer.confidence.value,
-            citations=[
-                CitationResponse(
-                    chunk_id=c.chunk.id,
-                    document_title=c.chunk.document_title,
-                    source=c.chunk.source,
-                    quote=c.quote,
-                )
-                for c in answer.citations
-            ],
+            citations=[_citation(cite(c.chunk, c.quote)) for c in answer.citations],
         )

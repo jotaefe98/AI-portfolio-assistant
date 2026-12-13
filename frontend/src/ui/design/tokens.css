@@ -117,6 +117,17 @@
   }
 }
 
+/* The sources drawer, from the right. */
+@keyframes drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@utility animate-drawer-in-right {
+  animation: drawer-in-right 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @utility animate-drawer-in {
   animation: drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }

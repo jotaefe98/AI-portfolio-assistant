@@ -1,4 +1,11 @@
 import { createContext, useContext } from 'react'
+import type { NumberedSource } from '../../domain/sources'
+
+/** The source open in the sources panel, and the other sources of the same answer. */
+export interface OpenSource {
+  current: NumberedSource
+  all: NumberedSource[]
+}
 
 export interface Shell {
   /** The slide-in menu on phones. */
@@ -7,6 +14,10 @@ export interface Shell {
   /** The sidebar on larger screens: open by default, remembered on this device. */
   sidebarOpen: boolean
   toggleSidebar: () => void
+  /** The sources panel on the right: closed until a source is opened. */
+  openSource: OpenSource | null
+  showSource: (open: OpenSource) => void
+  closeSource: () => void
 }
 
 export const ShellContext = createContext<Shell | null>(null)

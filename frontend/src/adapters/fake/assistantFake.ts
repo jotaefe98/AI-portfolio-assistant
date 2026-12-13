@@ -21,6 +21,9 @@ export const FAKE_ANSWER: Answer = {
       documentTitle: 'Route planner',
       source: 'projects/route-planner.md',
       quote: 'cut p95 latency to 180 ms',
+      kind: 'project',
+      section: 'Results',
+      context: 'Caching the routing graph cut p95 latency to 180 ms, down from 900 ms.',
     },
   ],
 }

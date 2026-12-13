@@ -15,7 +15,7 @@ from portfolio.domain.answers import (
     cannot_answer,
     parse_answer,
 )
-from portfolio.domain.chat import AnswerRecord, CitedSource, SessionNotFound
+from portfolio.domain.chat import AnswerRecord, SessionNotFound, cite
 from portfolio.domain.model_usage import CallContext, ChatMessage, ChatRequest
 from portfolio.domain.prompting import (
     build_messages,
@@ -128,13 +128,5 @@ def _record_of(answer: Answer) -> AnswerRecord:
     return AnswerRecord(
         answered=answer.answered,
         confidence=answer.confidence,
-        sources=tuple(
-            CitedSource(
-                chunk_id=c.chunk.id,
-                document_title=c.chunk.document_title,
-                source=c.chunk.source,
-                quote=c.quote,
-            )
-            for c in answer.citations
-        ),
+        sources=tuple(cite(c.chunk, c.quote) for c in answer.citations),
     )

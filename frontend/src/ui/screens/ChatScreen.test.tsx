@@ -38,13 +38,62 @@ describe('chatting', () => {
     expect(assistant.asked).toEqual([{ question: SUGGESTED_QUESTIONS[0], chatId: undefined }])
   })
 
-  it('opens a source with its exact quote', async () => {
+  it('opens a source in a panel: its section, with the quote highlighted in it', async () => {
     renderRoutes(routes, '/')
     await typeAndSend('How fast is it?')
+    fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Results' }))
+    // A wide screen: a panel beside the chat, not a dialog over it.
+    const panel = await screen.findByRole('complementary', { name: 'Source' })
+    expect(await within(panel).findByRole('heading', { name: 'Results' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(within(panel).getByText('Route planner')).toBeInTheDocument()
+    expect(within(panel).getByText('Project')).toBeInTheDocument()
+    expect(within(panel).getByText('cut p95 latency to 180 ms').tagName).toBe('MARK')
+    expect(within(panel).queryByText('projects/route-planner.md')).not.toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close source' }))
+    await waitFor(() => expect(within(panel).queryByRole('heading')).not.toBeInTheDocument())
+  })
+
+  it('opens a source as a drawer on phones', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    renderRoutes(routes, '/')
+    await typeAndSend('How fast is it?')
+    fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Results' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Source' })
+    expect(within(drawer).getByRole('heading', { name: 'Results' })).toBeInTheDocument()
+  })
+
+  it('shows a section cited twice once, and links the other sections of the same document', async () => {
+    const source = (chunkId: string, section: string) => ({
+      chunkId,
+      documentTitle: 'Ardessa',
+      source: 'ardessa.md',
+      quote: 'shipped it',
+      kind: 'career',
+      section: `Ardessa > ${section}`,
+      context: 'He shipped it to production.',
+    })
+    const answer = {
+      ...FAKE_ANSWER,
+      sources: [source('a', 'Infrastructure'), source('a', 'Infrastructure'), source('b', 'AI features')],
+    }
+    renderRoutes(routes, '/', fakePorts({ assistant: createFakeAssistant({ answer }) }))
+    await typeAndSend('What did he ship?')
+    expect(await screen.findAllByRole('button', { name: /^Source \d/ })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Source 1: Infrastructure' }))
+    const panel = await screen.findByRole('complementary', { name: 'Source' })
+    const also = await within(panel).findByRole('navigation', { name: 'Also from this document' })
+    fireEvent.click(within(also).getByRole('button', { name: /AI features/ }))
+    expect(await within(panel).findByRole('heading', { name: 'AI features' })).toBeInTheDocument()
+  })
+
+  it('shows just the quote for answers saved before sections were kept', async () => {
+    const old = { ...FAKE_ANSWER.sources[0], kind: '', section: '', context: '' }
+    renderRoutes(routes, '/', fakePorts({ assistant: createFakeAssistant({ answer: { ...FAKE_ANSWER, sources: [old] } }) }))
+    await typeAndSend('How fast is it?')
     fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Route planner' }))
-    const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByText('“cut p95 latency to 180 ms”')).toBeInTheDocument()
-    expect(within(panel).getByText('projects/route-planner.md')).toBeInTheDocument()
+    const panel = await screen.findByRole('complementary', { name: 'Source' })
+    expect(await within(panel).findByText('“cut p95 latency to 180 ms”')).toBeInTheDocument()
   })
 
   it('continues the same chat with a follow-up', async () => {

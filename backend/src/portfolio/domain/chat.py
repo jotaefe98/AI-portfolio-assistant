@@ -5,6 +5,8 @@ from datetime import datetime
 from uuid import UUID
 
 from portfolio.domain.answers import Confidence
+from portfolio.domain.ingestion import chunk_parts
+from portfolio.domain.retrieval import RetrievedChunk
 
 # Chats are titled by their first question, cut to this length. No model call is needed.
 TITLE_CHARS = 80
@@ -30,6 +32,25 @@ class CitedSource:
     document_title: str
     source: str
     quote: str
+    # What the reader sees around the quote. Empty in answers saved before they were kept.
+    kind: str = ""
+    section: str = ""
+    context: str = ""
+
+
+def cite(chunk: RetrievedChunk, quote: str) -> CitedSource:
+    """The snapshot of a source an answer cites: with the section it comes from and that
+    section's text, so the reader sees the quote in context."""
+    parts = chunk_parts(chunk.content)
+    return CitedSource(
+        chunk_id=chunk.id,
+        document_title=chunk.document_title,
+        source=chunk.source,
+        quote=quote,
+        kind=chunk.document_kind,
+        section=parts.section,
+        context=parts.text,
+    )
 
 
 @dataclass(frozen=True, slots=True)

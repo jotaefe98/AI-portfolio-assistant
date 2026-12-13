@@ -82,6 +82,10 @@ def test_returns_a_cited_answer_and_its_session() -> None:
             "document_title": "Career",
             "source": "career.md",
             "quote": "p95 latency to 180 ms",
+            # The chunk has no section prefix and no kind, so only its text comes back.
+            "kind": "",
+            "section": "",
+            "context": "Sam cut p95 latency to 180 ms.",
         }
     ]
     assert body["session_id"]

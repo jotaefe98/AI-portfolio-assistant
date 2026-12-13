@@ -1,7 +1,7 @@
 # 0014. Core data model
 
 - **Status:** Proposed
-- **Version:** 1.7
+- **Version:** 1.8
 - **Date:** 2026-12-12
 
 ## Context
@@ -31,7 +31,9 @@ Core entities and relationships:
 - **chat_messages:** belong to a session, and carry its tenant. The last few are sent with
   each question as conversation history. An assistant message also keeps a snapshot of
   its answer: whether the sources held it, its confidence, and the sources it cited
-  (document title, source name, exact quote), so a reopened chat shows what was shown then.
+  (document title and kind, source name, the section and its text, exact quote), so a
+  reopened chat shows what was shown then. Answers saved before the kind and section were
+  kept have none, and show the quote alone.
   A chat's title is its first question; it is not stored.
 - **llm_usage_logs:** one per model call, linked to the session, user and tenant. Fields as in
   the *Telemetry* ADR. The tenant is empty for calls made for shared content (e.g. embedding
