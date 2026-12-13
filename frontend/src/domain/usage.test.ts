@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatUsd, nextUtcMidnight, share, timeUntil } from './usage'
+import { asPercent, formatUsd, mostUsed, nextUtcMidnight, share, timeUntil, type Usage } from './usage'
+
+const USAGE: Usage = {
+  questionsLastMinute: 1,
+  questionsPerMinute: 5,
+  questionsToday: 12,
+  questionsPerDay: 60,
+  spendTodayUsd: 0.0042,
+  dailySpendLimitUsd: 0.5,
+  resetsAt: new Date('2026-12-14T00:00:00Z'),
+}
 
 describe('usage', () => {
   it('shows small costs with enough decimals to be meaningful', () => {
@@ -21,6 +31,13 @@ describe('usage', () => {
   it('finds the next 00:00 UTC', () => {
     expect(nextUtcMidnight(new Date('2026-12-31T23:59:00Z'))).toEqual(new Date('2027-01-01T00:00:00Z'))
     expect(nextUtcMidnight(new Date('2026-12-13T00:00:00Z'))).toEqual(new Date('2026-12-14T00:00:00Z'))
+  })
+
+  it('rings the fullest limit, as a whole percentage', () => {
+    // 12 of 60 today, 1 of 5 this minute, $0.0042 of $0.50: today and this minute are 20%.
+    expect(asPercent(mostUsed(USAGE))).toBe('20%')
+    expect(mostUsed({ ...USAGE, spendTodayUsd: 0.5 })).toBe(1)
+    expect(asPercent(0.237)).toBe('24%')
   })
 
   it('keeps the share of a limit between 0 and 1', () => {

@@ -6,7 +6,7 @@ export const USAGE_KEY = ['usage'] as const
 
 export type UsageView =
   | { status: 'loading' }
-  | { status: 'ready'; usage: Usage }
+  | { status: 'ready'; usage: Usage; refresh: () => void }
   | { status: 'error'; retry: () => void }
 
 /** The person's own usage today; fetched fresh each time it is shown. */
@@ -19,5 +19,5 @@ export function useUsage(): UsageView {
   })
   if (query.isPending) return { status: 'loading' }
   if (query.isError) return { status: 'error', retry: () => void query.refetch() }
-  return { status: 'ready', usage: query.data }
+  return { status: 'ready', usage: query.data, refresh: () => void query.refetch() }
 }

@@ -127,6 +127,18 @@ describe('chatting', () => {
     }
   })
 
+  it('shows usage in a ring beside the send button, and each limit on click', async () => {
+    renderRoutes(routes, '/')
+    const ring = await screen.findByRole('button', { name: 'Usage limits: 20% used' })
+    fireEvent.click(ring)
+    const popup = await screen.findByRole('dialog')
+    expect(within(popup).getByRole('meter', { name: 'Questions today' })).toHaveAttribute('aria-valuenow', '20')
+    expect(within(popup).getByRole('meter', { name: 'Per minute' })).toHaveAttribute('aria-valuenow', '20')
+    expect(within(popup).getAllByText(/Resets in (\d+ h|\d+ min|less than)/)).toHaveLength(2)
+    fireEvent.click(within(popup).getByRole('link', { name: 'See all →' }))
+    expect(await screen.findByRole('region', { name: 'Usage and limits' })).toBeInTheDocument()
+  })
+
   it("says so when a chat is not the person's", async () => {
     renderRoutes(routes, '/chat/someone-elses')
     expect(await screen.findByText('This conversation could not be found')).toBeInTheDocument()
