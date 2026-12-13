@@ -215,3 +215,20 @@ describe('the synthwave background', () => {
     vi.restoreAllMocks()
   })
 })
+
+describe('once an answer arrives', () => {
+  it('shows the question once and stops thinking, even while the usage ring is still loading', async () => {
+    const assistant = createFakeAssistant()
+    let usageCalls = 0
+    const usage = assistant.usage.bind(assistant)
+    // The first load answers; the refresh after the question never does, like a slow network.
+    assistant.usage = (signal) => (usageCalls++ === 0 ? usage(signal) : new Promise(() => {}))
+    renderRoutes(routes, '/', fakePorts({ assistant }))
+    await typeAndSend('What did he build?')
+    expect(await screen.findByText(FAKE_ANSWER.text)).toBeInTheDocument()
+    await waitFor(() => expect(usageCalls).toBeGreaterThan(1))
+    const log = screen.getByRole('log', { name: 'Conversation' })
+    expect(within(log).getAllByText('What did he build?')).toHaveLength(1)
+    expect(screen.queryByRole('status', { name: 'Jotabot is thinking' })).not.toBeInTheDocument()
+  })
+})

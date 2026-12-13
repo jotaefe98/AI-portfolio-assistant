@@ -71,7 +71,11 @@ export function useConversation(
     },
     onError: (error, question) => setFailed({ question, problem: asProblem(error) }),
     // Every question counts against the limits, answered or not: the usage ring follows.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: USAGE_KEY }),
+    // Not awaited: the question is done once answered, not once the ring has refreshed
+    // (awaiting it showed the question again under its answer while the ring loaded).
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: USAGE_KEY })
+    },
   })
 
   const messages: MessageView[] = [...(chat.data?.messages ?? [])]
