@@ -1,0 +1,70 @@
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { useState } from 'react'
+import { NavLink } from 'react-router'
+import type { ChatSummary } from '../../domain/conversation'
+import { cx } from '../design/cx'
+import { Icon } from '../design/Icon'
+
+interface ChatRowProps {
+  chat: ChatSummary
+  onOpen?: () => void
+  onDelete: (id: string) => void
+}
+
+/**
+ * One past chat in the menu. Hovering highlights it and shows a "…" button (always shown
+ * on touch screens, which cannot hover); its menu offers Delete.
+ */
+export function ChatRow({ chat, onOpen, onDelete }: ChatRowProps) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  return (
+    <li className="group relative">
+      <NavLink
+        to={`/chat/${chat.id}`}
+        onClick={onOpen}
+        className={({ isActive }) =>
+          cx(
+            'block truncate rounded-xl py-2.5 pr-11 pl-3 text-[0.95rem] transition-colors',
+            isActive
+              ? 'bg-ink-800 text-fg'
+              : cx('text-fg-muted group-hover:bg-ink-850 group-hover:text-fg', menuOpen && 'bg-ink-850 text-fg'),
+          )
+        }
+      >
+        {chat.title}
+      </NavLink>
+      <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
+        <DropdownMenu.Trigger
+          aria-label={`Options for ${chat.title}`}
+          className={cx(
+            'absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-fg-muted',
+            'transition-opacity hover:bg-ink-700 hover:text-fg focus-visible:opacity-100',
+            '[@media(hover:none)]:opacity-100',
+            menuOpen ? 'bg-ink-700 text-fg opacity-100' : 'opacity-0 group-hover:opacity-100',
+          )}
+        >
+          <Icon name="more" className="size-5" />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={6}
+            collisionPadding={8}
+            className="z-50 min-w-44 rounded-2xl bg-ink-850 p-1.5 shadow-2xl ring-1 shadow-black/40 ring-line"
+          >
+            <DropdownMenu.Item
+              onSelect={() => onDelete(chat.id)}
+              className={cx(
+                'flex cursor-pointer items-center justify-between gap-8 rounded-xl px-3 py-2 text-[0.95rem] text-danger',
+                'outline-none data-[highlighted]:bg-danger/10',
+              )}
+            >
+              Delete
+              <Icon name="trash" className="size-[1.1rem]" />
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </li>
+  )
+}

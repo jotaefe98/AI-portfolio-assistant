@@ -90,6 +90,21 @@ describe('chatting', () => {
     expect(screen.getByText('Not in the documents')).toBeInTheDocument()
   })
 
+  it('deletes a chat from its "…" menu, and leaves it if it was open', async () => {
+    const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
+    renderRoutes(routes, '/chat/past-1', fakePorts({ assistant }))
+    expect(await screen.findByText('That is not in my documents.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog')
+    fireEvent.keyDown(within(menu).getByRole('button', { name: 'Options for Earlier question' }), { key: 'Enter' })
+    const options = await screen.findByRole('menu')
+    expect(within(options).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Delete'])
+    fireEvent.click(within(options).getByRole('menuitem', { name: 'Delete' }))
+    expect(await screen.findByText('What would you like to know?')).toBeInTheDocument()
+    expect(await assistant.chats()).toEqual([])
+    expect(screen.queryByRole('link', { name: 'Earlier question' })).not.toBeInTheDocument()
+  })
+
   it("says so when a chat is not the person's", async () => {
     renderRoutes(routes, '/chat/someone-elses')
     expect(await screen.findByText('This conversation could not be found')).toBeInTheDocument()

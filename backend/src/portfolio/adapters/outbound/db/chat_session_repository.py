@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -58,6 +58,18 @@ class PostgresChatSessionRepository:
         async with tenant_transaction(self._engine, scope) as connection:
             row = (await connection.execute(query)).one_or_none()
         return ChatSession(**row._asdict()) if row else None
+
+    async def delete(self, scope: TenantScope, user_id: UUID, session_id: UUID) -> bool:
+        statement = (
+            delete(chat_sessions)
+            .where(chat_sessions.c.tenant_id == scope.tenant_id)
+            .where(chat_sessions.c.user_id == user_id)
+            .where(chat_sessions.c.id == session_id)
+            .returning(chat_sessions.c.id)
+        )
+        async with tenant_transaction(self._engine, scope) as connection:
+            deleted = (await connection.execute(statement)).one_or_none()
+        return deleted is not None
 
     async def summaries(self, scope: TenantScope, user_id: UUID) -> list[ChatSummary]:
         messages = chat_messages.c

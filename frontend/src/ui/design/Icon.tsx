@@ -2,6 +2,16 @@ import type { ReactNode } from 'react'
 
 const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
+  more: (
+    <>
+      <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  trash: (
+    <path d="M4.5 7h15M10 11v5.5M14 11v5.5M6.5 7l.8 11.6A2 2 0 0 0 9.3 20.5h5.4a2 2 0 0 0 2-1.9L17.5 7M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2" />
+  ),
   // GitHub's mark: a filled shape, drawn at 16 units and scaled to the 24-unit box.
   github: (
     <path

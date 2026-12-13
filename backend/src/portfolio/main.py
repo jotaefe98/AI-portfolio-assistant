@@ -23,7 +23,7 @@ from portfolio.adapters.outbound.llm.litellm_providers import (
 from portfolio.adapters.outbound.llm.prices import PRICE_TABLE
 from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
 from portfolio.application.ask import AskQuestion
-from portfolio.application.chats import ListChats, OpenChat
+from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import CheckLimits, ShowUsage
 from portfolio.application.model_gateway import ModelGateway
@@ -99,5 +99,6 @@ def create_app(
         ask=ask,
         list_chats=ListChats(sessions),
         open_chat=OpenChat(sessions, history),
+        delete_chat=DeleteChat(sessions),
         show_usage=show_usage,
     )

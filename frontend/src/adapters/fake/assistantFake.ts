@@ -74,6 +74,9 @@ export function createFakeAssistant({
       if (!chat) throw new Problem('not-found', defaultMessage('not-found'))
       return { id: chat.id, title: chat.title, messages: chat.messages }
     },
+    async deleteChat(id) {
+      if (!stored.delete(id)) throw new Problem('not-found', defaultMessage('not-found'))
+    },
     async usage() {
       return usage
     },

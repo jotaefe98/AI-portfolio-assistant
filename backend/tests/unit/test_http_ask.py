@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from portfolio.adapters.inbound.http.app import Access, build_http_app
 from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
-from portfolio.application.chats import ListChats, OpenChat
+from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import ShowUsage
 from portfolio.domain.access import hash_token
@@ -50,6 +50,7 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         ask=harness.ask if harness else None,
         list_chats=ListChats(harness.sessions) if harness else None,
         open_chat=OpenChat(harness.sessions, harness.history) if harness else None,
+        delete_chat=DeleteChat(harness.sessions) if harness else None,
         show_usage=ShowUsage(FakeUsageCounter(questions=2), LIMITS) if harness else None,
     )
     client = TestClient(app)
@@ -183,6 +184,18 @@ def test_someone_elses_or_an_unknown_chat_is_not_found() -> None:
     client = _client(harness)
     assert client.get(f"/api/chats/{other.id}").status_code == 404
     assert client.get(f"/api/chats/{uuid4()}").status_code == 404
+
+
+def test_a_chat_can_be_deleted_once_and_only_by_its_owner() -> None:
+    harness = Harness(GOOD)
+    mine = asyncio.run(harness.sessions.start(ASKER.scope, ASKER.user_id))
+    colleagues = asyncio.run(harness.sessions.start(ASKER.scope, uuid4()))
+    client = _client(harness)
+    assert client.delete(f"/api/chats/{colleagues.id}").status_code == 404
+    assert colleagues.id in harness.sessions.sessions
+    assert client.delete(f"/api/chats/{mine.id}").status_code == 204
+    assert mine.id not in harness.sessions.sessions
+    assert client.delete(f"/api/chats/{mine.id}").status_code == 404
 
 
 def test_chats_need_a_login() -> None:

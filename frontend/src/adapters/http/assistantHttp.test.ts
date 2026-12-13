@@ -28,6 +28,18 @@ describe('the assistant adapter', () => {
     )
   })
 
+  it('deletes a chat with DELETE, and a missing one is not found', async () => {
+    const fetchFn = vi.fn(async () => new Response(null, { status: 204 }))
+    const assistant = createAssistantHttp(createHttpClient('http://api.test', fetchFn))
+    await expect(assistant.deleteChat('s 1')).resolves.toBeUndefined()
+    expect(fetchFn).toHaveBeenCalledWith('http://api.test/api/chats/s%201', expect.objectContaining({ method: 'DELETE' }))
+
+    const missing = createAssistantHttp(
+      createHttpClient('http://api.test', async () => new Response('{"detail":"x"}', { status: 404 })),
+    )
+    await expect(missing.deleteChat('s2')).rejects.toMatchObject({ kind: 'not-found' })
+  })
+
   it('reads the chat list with real dates', async () => {
     const assistant = createAssistantHttp(
       createHttpClient('http://api.test', async () =>

@@ -1,8 +1,9 @@
-import { NavLink, useNavigate } from 'react-router'
-import { useChats } from '../../hooks/useChats'
+import { NavLink, useLocation, useNavigate } from 'react-router'
+import { useChats, useDeleteChat } from '../../hooks/useChats'
 import { useSession } from '../../hooks/useSession'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
+import { ChatRow } from './ChatRow'
 
 interface MenuContentProps {
   label: string
@@ -17,9 +18,21 @@ interface MenuContentProps {
 export function MenuContent({ label, onNavigate }: MenuContentProps) {
   const navigate = useNavigate()
   const chats = useChats()
+  const deleteChat = useDeleteChat()
+  const location = useLocation()
   const session = useSession()
   const me = session.status === 'signed-in' ? session.me : null
   const recentsId = `${label.toLowerCase()}-recents`
+
+  const remove = (id: string) => {
+    // Leaving a deleted chat that is open: go to a new one.
+    void deleteChat(id).then(
+      () => {
+        if (location.pathname === `/chat/${id}`) navigate('/', { replace: true })
+      },
+      () => undefined, // it stays in the list, which is reloaded from the API
+    )
+  }
 
   return (
     <nav aria-label={label} className="flex min-h-0 flex-1 flex-col">
@@ -55,20 +68,7 @@ export function MenuContent({ label, onNavigate }: MenuContentProps) {
         {chats.status === 'ready' && chats.chats.length > 0 && (
           <ul aria-labelledby={recentsId} className="flex flex-col gap-0.5">
             {chats.chats.map((chat) => (
-              <li key={chat.id}>
-                <NavLink
-                  to={`/chat/${chat.id}`}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    cx(
-                      'block truncate rounded-xl px-3 py-2.5 text-[0.95rem] transition-colors',
-                      isActive ? 'bg-ink-800 text-fg' : 'text-fg-muted hover:bg-ink-850 hover:text-fg',
-                    )
-                  }
-                >
-                  {chat.title}
-                </NavLink>
-              </li>
+              <ChatRow key={chat.id} chat={chat} onOpen={onNavigate} onDelete={remove} />
             ))}
           </ul>
         )}

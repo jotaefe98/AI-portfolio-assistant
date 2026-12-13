@@ -187,6 +187,13 @@ class FakeChatSessions:
         session = self.sessions.get(session_id)
         return session if session and session.tenant_id == scope.tenant_id else None
 
+    async def delete(self, scope: TenantScope, user_id: UUID, session_id: UUID) -> bool:
+        session = self.sessions.get(session_id)
+        if session is None or (session.tenant_id, session.user_id) != (scope.tenant_id, user_id):
+            return False
+        del self.sessions[session_id]
+        return True
+
     async def summaries(self, scope: TenantScope, user_id: UUID) -> list[ChatSummary]:
         return [
             ChatSummary(s.id, "A chat", s.created_at)
