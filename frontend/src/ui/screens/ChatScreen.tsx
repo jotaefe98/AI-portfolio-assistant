@@ -1,6 +1,9 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useConversation } from '../../hooks/useConversation'
 import { useSession } from '../../hooks/useSession'
+import { SynthwaveBackdrop } from '../backdrop/SynthwaveBackdrop'
+import { SynthwaveToggle } from '../backdrop/SynthwaveToggle'
+import { useSynthwave } from '../backdrop/useSynthwave'
 import { Banner } from '../design/Banner'
 import { Button } from '../design/Button'
 import { Card } from '../design/Card'
@@ -62,10 +65,15 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
   })
 
   const empty = chat.status === 'new' && chat.messages.length === 0 && !chat.thinking
+  const [synthwave, toggleSynthwave] = useSynthwave()
 
   return (
-    <div className="bg-chat-backdrop flex h-dvh flex-col">
-      <TopBar className="border-b border-line/40">
+    <div className="bg-chat-backdrop relative isolate flex h-dvh flex-col">
+      {synthwave && <SynthwaveBackdrop />}
+      <TopBar
+        className="border-b border-line/40"
+        end={<SynthwaveToggle on={synthwave} onToggle={toggleSynthwave} />}
+      >
         {/* A new chat has no title yet: the welcome card says what this is. */}
         {!empty && <h1 className="truncate font-medium">{chat.title ?? 'New chat'}</h1>}
       </TopBar>

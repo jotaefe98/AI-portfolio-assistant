@@ -8,9 +8,18 @@ const iconButton =
 
 /**
  * The bar at the top of every signed-in screen: on phones the menu button; on larger
- * screens the button that reopens a closed sidebar. Then the title.
+ * screens the button that reopens a closed sidebar. Then the title, and any buttons at the
+ * end (`end`).
  */
-export function TopBar({ children, className }: { children: ReactNode; className?: string }) {
+export function TopBar({
+  children,
+  className,
+  end,
+}: {
+  children: ReactNode
+  className?: string
+  end?: ReactNode
+}) {
   const shell = useShell()
   return (
     // A fixed height, matching the sidebar's header, so the bar never moves when the
@@ -23,6 +32,7 @@ export function TopBar({ children, className }: { children: ReactNode; className
     >
       {shell && <ShellButtons shell={shell} />}
       <div className="flex h-11 min-w-0 flex-1 items-center">{children}</div>
+      {end}
     </header>
   )
 }

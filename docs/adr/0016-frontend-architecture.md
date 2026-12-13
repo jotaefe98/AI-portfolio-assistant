@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.9
+- **Version:** 1.10
 - **Date:** 2026-12-12
 
 ## Context
@@ -78,6 +78,14 @@ the same idea on the frontend means one mental model for the whole system.
     The same palette on every screen size.
   - **The chat sits on a soft gradient background** (navy into violet, with a glow), with
     the person's own messages as gradient bubbles and answers on dark surfaces.
+  - **An optional synthwave background.** A small palm-and-sun button at the top right of
+    the chat turns on an animated scene behind it: a striped sun, low-poly mountains that
+    dip in front of it, and a neon road rolling forward between palms. It is drawn in code
+    on a canvas (no images), in an 8-bit look, under a dark veil so text stays readable;
+    its brightness, speed and look are set in one place. It is off by default, the choice
+    is remembered in that browser, and the scene holds still for people who ask their
+    device to reduce motion. Every few seconds a light sweeps over the button so it is
+    noticed.
   - **Shapes:** large rounded cards, pill buttons and chips (outlined; filled when
     chosen), one font, generous spacing.
   - **Motion** is subtle (answers fade in, sheets slide) and switched off for people who

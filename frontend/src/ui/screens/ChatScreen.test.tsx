@@ -1,5 +1,5 @@
-import { fireEvent, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { FAKE_ANSWER, createFakeAssistant } from '../../adapters/fake/assistantFake'
 import { routes } from '../../app/routes'
 import { SUGGESTED_QUESTIONS, type Chat } from '../../domain/conversation'
@@ -153,5 +153,31 @@ describe('chatting', () => {
     fireEvent.click(within(menu).getByRole('button', { name: 'New chat' }))
     expect(await screen.findByText('What would you like to know?')).toBeInTheDocument()
     expect(screen.queryByText(FAKE_ANSWER.text)).not.toBeInTheDocument()
+  })
+})
+
+describe('the synthwave background', () => {
+  it('is off by default, turns on with the palm button and is remembered in this browser', async () => {
+    localStorage.clear()
+    // jsdom draws nothing on a canvas; the scene simply does not start.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    renderRoutes(routes, '/')
+    const toggle = await screen.findByRole('button', { name: 'Synthwave background' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByTestId('synthwave-backdrop')).not.toBeInTheDocument()
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('synthwave-backdrop')).toBeInTheDocument()
+    expect(localStorage.getItem('jotabot.synthwave')).toBe('on')
+
+    cleanup()
+    renderRoutes(routes, '/')
+    const again = await screen.findByRole('button', { name: 'Synthwave background' })
+    expect(again).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(again)
+    expect(screen.queryByTestId('synthwave-backdrop')).not.toBeInTheDocument()
+    expect(localStorage.getItem('jotabot.synthwave')).toBe('off')
+    vi.restoreAllMocks()
   })
 })
