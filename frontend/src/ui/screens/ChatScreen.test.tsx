@@ -93,7 +93,7 @@ describe('chatting', () => {
     await typeAndSend('How fast is it?')
     fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Route planner' }))
     const panel = await screen.findByRole('complementary', { name: 'Source' })
-    expect(await within(panel).findByText('“cut p95 latency to 180 ms”')).toBeInTheDocument()
+    expect(await within(panel).findByText('cut p95 latency to 180 ms')).toBeInTheDocument()
   })
 
   it('continues the same chat with a follow-up', async () => {

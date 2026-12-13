@@ -53,9 +53,11 @@ function SourceDetails({
         </p>
       ) : (
         <>
-          <blockquote className="rounded-2xl border-l-4 border-violet bg-ink-850 p-4 text-[0.95rem] leading-relaxed">
-            “{source.quote}”
-          </blockquote>
+          {/* A plain card: what the answer relied on, word for word. */}
+          <figure className="rounded-xl bg-ink-850 p-4 ring-1 ring-line/60">
+            <figcaption className="mb-2 text-xs font-medium text-fg-subtle">Exact words</figcaption>
+            <blockquote className="text-[0.95rem] leading-relaxed text-fg">{source.quote}</blockquote>
+          </figure>
           {source.context && (
             <p className="text-[0.95rem] leading-relaxed whitespace-pre-line text-fg-muted">
               {readable(source.context)}
@@ -63,11 +65,7 @@ function SourceDetails({
           )}
         </>
       )}
-      <p className="text-xs text-fg-subtle">
-        {parts
-          ? 'Highlighted: the exact words this answer relied on.'
-          : 'The exact words from the document that this answer relied on.'}
-      </p>
+      {parts && <p className="text-xs text-fg-subtle">Highlighted: the exact words this answer relied on.</p>}
 
       {sameDocument.length > 0 && (
         <nav aria-label="Also from this document" className="flex flex-col gap-2 border-t border-line/40 pt-4">
