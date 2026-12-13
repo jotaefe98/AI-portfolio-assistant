@@ -177,11 +177,17 @@ export function startSynthwave(canvas: HTMLCanvasElement, settings = SYNTHWAVE):
     ctx.fillStyle = g
     ctx.fillRect(cx - r, horizon - r * 1.4, r * 2, r * 2)
     ctx.fillStyle = SKY[3]
-    const drift = (t * 6 * scale) % (r * 0.13)
+    // Stripes sized by the sun, not the screen: each takes a growing share of its gap
+    // (thin at the top, thicker below) and never fills it, so every line shows.
+    const gap = r * 0.13
+    const drift = (t * gap * 0.4) % gap
     for (let i = 0; i < 9; i++) {
-      const y = horizon - r + i * r * 0.13 + drift
-      const h = (1.5 + i * 1.3) * scale * (settings.pixel ? 3 : 1.6)
-      if (y > horizon - r * 1.05) ctx.fillRect(cx - r, y, r * 2, h)
+      const y = horizon - r + i * gap + drift
+      const h = gap * (0.15 + i * 0.07)
+      if (y <= horizon - r * 1.05) continue
+      // In the 8-bit look, whole dots only, so a stripe keeps its thickness as it drifts.
+      if (settings.pixel) ctx.fillRect(cx - r, Math.round(y), r * 2, Math.max(1, Math.round(h)))
+      else ctx.fillRect(cx - r, y, r * 2, h)
     }
     ctx.restore()
     if (!settings.pixel) {
