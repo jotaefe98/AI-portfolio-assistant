@@ -56,7 +56,8 @@ LiteLLM · PostHog · containers, hosted on Google Cloud and portable to other p
     *Repository hygiene*.
 11. **Never delete data, flag it.** Deleting something marks it (`deleted_at`, a status,
     an end time) and every query then treats it as gone; the rows stay. A real deletion
-    happens only when Juan asks for that case explicitly. Details: look for *Data model*.
+    happens only when Juan asks for that case explicitly. Agreed exception: re-ingesting a
+    document replaces its search chunks. Details: look for *Data model*.
 
 ## Where to find more (read only when relevant)
 

@@ -41,7 +41,9 @@ Core entities and relationships:
 
 **Nothing is deleted, only flagged.** Deleting marks a row (`deleted_at` on chats, `status`
 on tenants, `ended_at` on login sessions) and every query treats it as gone; the row stays.
-A real deletion is made only when it is decided explicitly for that case.
+A real deletion is made only when it is decided explicitly for that case. The one agreed
+exception: re-ingesting a document deletes and rebuilds its chunks. They are only a search
+index cut from the source file, and past answers keep their own copy of what they cited.
 
 This doc describes entities and relationships, not every column. The database
 migrations are the source of truth for columns and types (look for *Datastore*).
