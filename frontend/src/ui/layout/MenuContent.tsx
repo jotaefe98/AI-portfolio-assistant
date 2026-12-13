@@ -4,6 +4,7 @@ import { useSession } from '../../hooks/useSession'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
 import { ChatRow } from './ChatRow'
+import { useNewChat } from './useNewChat'
 
 interface MenuContentProps {
   label: string
@@ -19,6 +20,7 @@ export function MenuContent({ label, onNavigate }: MenuContentProps) {
   const navigate = useNavigate()
   const chats = useChats()
   const deleteChat = useDeleteChat()
+  const newChat = useNewChat()
   const location = useLocation()
   const session = useSession()
   const me = session.status === 'signed-in' ? session.me : null
@@ -41,7 +43,7 @@ export function MenuContent({ label, onNavigate }: MenuContentProps) {
           type="button"
           onClick={() => {
             onNavigate?.()
-            navigate('/')
+            newChat()
           }}
           className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 font-medium transition-colors hover:bg-ink-800"
         >

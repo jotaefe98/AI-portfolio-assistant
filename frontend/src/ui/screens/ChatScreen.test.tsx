@@ -105,6 +105,28 @@ describe('chatting', () => {
     expect(screen.queryByRole('link', { name: 'Earlier question' })).not.toBeInTheDocument()
   })
 
+  it('opens a new chat from the Jotabot name in the menu', async () => {
+    const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
+    renderRoutes(routes, '/chat/past-1', fakePorts({ assistant }))
+    expect(await screen.findByText('That is not in my documents.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog')
+    fireEvent.click(within(menu).getByRole('button', { name: 'Jotabot: new chat' }))
+    expect(await screen.findByText('What would you like to know?')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps a question being typed when New chat or the name is chosen on a new chat', async () => {
+    renderRoutes(routes, '/')
+    const box = await screen.findByLabelText('Your question')
+    fireEvent.change(box, { target: { value: 'Half-written question' } })
+    for (const name of ['New chat', 'Jotabot: new chat']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name }))
+      expect(await screen.findByLabelText('Your question')).toHaveValue('Half-written question')
+    }
+  })
+
   it("says so when a chat is not the person's", async () => {
     renderRoutes(routes, '/chat/someone-elses')
     expect(await screen.findByText('This conversation could not be found')).toBeInTheDocument()

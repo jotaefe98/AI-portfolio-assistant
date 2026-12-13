@@ -24,14 +24,19 @@ export function ChatRow({ chat, onOpen, onDelete }: ChatRowProps) {
         onClick={onOpen}
         className={({ isActive }) =>
           cx(
-            'block truncate rounded-xl py-2.5 pr-11 pl-3 text-[0.95rem] transition-colors',
+            'block rounded-xl py-2.5 pl-3 text-[0.95rem] transition-colors',
+            // Room for the "…" button only while it shows, so the fade ends before it.
+            menuOpen ? 'pr-11' : 'pr-3 group-hover:pr-11 [@media(hover:none)]:pr-11',
             isActive
               ? 'bg-ink-800 text-fg'
               : cx('text-fg-muted group-hover:bg-ink-850 group-hover:text-fg', menuOpen && 'bg-ink-850 text-fg'),
           )
         }
       >
-        {chat.title}
+        {/* A long title fades out instead of ending in "…", which the menu button uses. */}
+        <span className="block overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]">
+          {chat.title}
+        </span>
       </NavLink>
       <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
         <DropdownMenu.Trigger

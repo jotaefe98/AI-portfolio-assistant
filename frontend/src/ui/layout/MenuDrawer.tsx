@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Icon } from '../design/Icon'
-import { Wordmark } from '../design/Wordmark'
+import { HomeWordmark } from './HomeWordmark'
 import { MenuContent } from './MenuContent'
 import { useShell } from './shell'
 
@@ -18,12 +18,8 @@ export function MenuDrawer() {
           className="animate-drawer-in fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col bg-ink-900 ring-1 ring-line/70 outline-none md:hidden"
         >
           <div className="flex items-center justify-between px-4 pt-safe pb-2">
-            <Dialog.Title asChild>
-              <span>
-                <Wordmark />
-                <span className="sr-only"> menu</span>
-              </span>
-            </Dialog.Title>
+            <Dialog.Title className="sr-only">Jotabot menu</Dialog.Title>
+            <HomeWordmark onNavigate={() => setMenuOpen(false)} />
             <Dialog.Close
               aria-label="Close menu"
               className="grid size-10 place-items-center rounded-full text-fg-muted hover:bg-ink-800 hover:text-fg"
