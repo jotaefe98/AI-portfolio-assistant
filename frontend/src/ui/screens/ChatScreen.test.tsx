@@ -105,6 +105,21 @@ describe('chatting', () => {
     expect(screen.queryByRole('link', { name: 'Earlier question' })).not.toBeInTheDocument()
   })
 
+  it('opens a chat "…" menu with a finger only on a tap, not when the touch scrolls', async () => {
+    const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
+    renderRoutes(routes, '/chat/past-1', fakePorts({ assistant }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog')
+    const button = await within(menu).findByRole('button', { name: 'Options for Earlier question' })
+    // A finger lands and scrolls away: no click follows, so no menu.
+    fireEvent.pointerDown(button, { pointerType: 'touch', button: 0 })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    // A tap: the finger lands and lifts, and the click opens it.
+    fireEvent.pointerDown(button, { pointerType: 'touch', button: 0 })
+    fireEvent.click(button)
+    expect(await screen.findByRole('menu')).toBeInTheDocument()
+  })
+
   it('opens a new chat from the Jotabot name in the menu', async () => {
     const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
     renderRoutes(routes, '/chat/past-1', fakePorts({ assistant }))
