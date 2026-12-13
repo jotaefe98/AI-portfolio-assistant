@@ -42,8 +42,7 @@ export function LoginScreen() {
       )}
       {login.status === 'invalid-link' && (
         <>
-          <PrivateAccess />
-          <h1 className="mt-4 text-xl font-semibold tracking-tight">This link no longer works</h1>
+          <h1 className="text-xl font-semibold tracking-tight">This link no longer works</h1>
           <p className="mt-3 text-[0.95rem] leading-relaxed text-fg-muted">
             Login links expire after a week.{' '}
             {welcome ? `Ask ${firstName(welcome.candidate)} for a new one.` : 'Ask for a new one.'}
@@ -53,8 +52,7 @@ export function LoginScreen() {
       )}
       {login.status === 'no-link' && session.status !== 'checking' && (
         <>
-          <PrivateAccess />
-          <h1 className="mt-4 text-xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight">
             {welcome ? `${welcome.candidate}’s portfolio assistant` : 'Jotabot'}
           </h1>
           <p className="mt-3 text-[0.95rem] leading-relaxed text-fg-muted">
@@ -71,15 +69,6 @@ export function LoginScreen() {
         </>
       )}
     </CenteredCard>
-  )
-}
-
-function PrivateAccess() {
-  return (
-    <p className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-fg-muted uppercase ring-1 ring-white/10">
-      <Icon name="lock" className="size-3.5" />
-      Private access
-    </p>
   )
 }
 

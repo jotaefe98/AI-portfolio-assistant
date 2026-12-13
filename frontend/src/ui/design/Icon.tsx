@@ -55,12 +55,6 @@ const PATHS = {
       <path d="M12 7.5v5.5M12 16.5h.01" />
     </>
   ),
-  lock: (
-    <>
-      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
-      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
-    </>
-  ),
   linkedin: (
     <>
       <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
