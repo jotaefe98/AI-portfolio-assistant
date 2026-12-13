@@ -14,8 +14,8 @@ from portfolio.domain.prompting import (
     Audience,
     Turn,
     build_messages,
+    follow_up_context,
     repair_messages,
-    search_text,
 )
 from portfolio.domain.retrieval import RetrievedChunk
 
@@ -236,12 +236,13 @@ def test_a_short_follow_up_is_searched_with_the_previous_exchange() -> None:
         Turn("user", "Tell me about Velada predictions."),
         Turn("assistant", "Sam built a prediction game. Want to hear about its stack?"),
     ]
-    text = search_text("yes please", history)
+    text = follow_up_context("yes please", history)
+    assert text is not None
     assert "Velada predictions" in text and "its stack" in text and text.endswith("yes please")
 
 
 def test_a_full_question_is_searched_on_its_own() -> None:
     history = [Turn("user", "Tell me about Velada."), Turn("assistant", "A prediction game.")]
     question = "What did Sam do at the consultancy before the startup?"
-    assert search_text(question, history) == question
-    assert search_text("yes please", []) == "yes please"
+    assert follow_up_context(question, history) is None
+    assert follow_up_context("yes please", []) is None

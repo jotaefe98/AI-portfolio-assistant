@@ -1,7 +1,7 @@
 # 0004. Custom hybrid retrieval with Reciprocal Rank Fusion
 
 - **Status:** Proposed
-- **Version:** 1.3
+- **Version:** 1.4
 - **Date:** 2026-12-12
 
 ## Context
@@ -34,10 +34,12 @@ Build our own retrieval pipeline:
    **90%** of questions. The admin CLI runs it (`eval-retrieval`) and also reports hit@1 and
    each search alone, so the effect of fusion is measured, not assumed.
 
-- **Short follow-ups:** a question of 8 words or fewer ("yes please", "tell me more") is
-  searched together with the previous exchange, because on its own it names no topic.
-  Longer questions are searched as they are, so they are not pulled back to the last topic.
-  No extra model call: the same single embedding, of a longer text.
+- **Short follow-ups:** a question of 8 words or fewer is searched twice, on its own and
+  together with the previous exchange, and all four rankings are fused. With the exchange,
+  "yes please" finds the topic it agrees to; on its own, a short but complete question
+  ("tell me about the stack of la velada") still finds its answer when the previous answer
+  was a long list about other things, which had pushed the right chunk out of the top 5.
+  Longer questions are searched only as they are. Still one embedding call (two texts).
 
 **First measurement** (fictional example documents, 14 questions, 17 chunks): hit@5 is 100%
 for hybrid and for meaning-only search, 86% for keywords only. At hit@1, meaning-only (79%)

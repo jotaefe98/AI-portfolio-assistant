@@ -43,16 +43,17 @@ FOLLOW_UP_MAX_WORDS = 8
 FOLLOW_UP_CONTEXT_CHARS = 1_000
 
 
-def search_text(question: str, history: Sequence[Turn]) -> str:
-    """The text to search the documents with.
+def follow_up_context(question: str, history: Sequence[Turn]) -> str | None:
+    """For a short reply, the previous exchange with the reply appended; otherwise None.
 
-    A short follow-up is searched together with the previous exchange, so "yes please"
-    after "Would you like to hear about the stack he used for Velada?" finds the stack.
-    A longer question stands on its own and is searched as it is, so it is not pulled back
-    towards the previous topic.
+    A short reply is searched twice, on its own and with this text, and the results are
+    merged. With the context, "yes please" after "Would you like to hear about the stack he
+    used for Velada?" finds the stack. On its own, a short but complete question ("tell me
+    about the stack of la velada") still finds its answer even when the previous answer was
+    a long list about other things. A longer question is searched only as it is.
     """
     if len(question.split()) > FOLLOW_UP_MAX_WORDS or not history:
-        return question
+        return None
     previous = "\n".join(turn.content for turn in history[-2:])
     return f"{previous[-FOLLOW_UP_CONTEXT_CHARS:]}\n{question}"
 
