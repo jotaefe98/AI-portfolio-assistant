@@ -6,8 +6,11 @@
 
 /** Tune the scene here. */
 export const SYNTHWAVE = {
-  /** 8-bit look: drawn at a quarter of the size and scaled up unsmoothed. */
+  /** 8-bit look: drawn small and scaled up unsmoothed. */
   pixel: true,
+  /** In the 8-bit look, the scene is at least this many dots across: a quarter of the
+   * width on wide screens, finer on narrow ones so phones do not get huge blocks. */
+  pixelDetail: 280,
   /** How much of the scene shows through the dark veil, 0 to 1. */
   brightness: 0.45,
   /** How fast the floor and palms move, 0 (still) to 1. */
@@ -135,8 +138,11 @@ export function startSynthwave(canvas: HTMLCanvasElement, settings = SYNTHWAVE):
   let H = 0
   let scale = 1
   function resize() {
-    scale = settings.pixel ? 0.25 : Math.min(devicePixelRatio || 1, 2)
-    W = Math.max(1, Math.round(canvas.clientWidth * scale))
+    const width = Math.max(1, canvas.clientWidth)
+    scale = settings.pixel
+      ? Math.min(1, Math.max(0.25, settings.pixelDetail / width))
+      : Math.min(devicePixelRatio || 1, 2)
+    W = Math.max(1, Math.round(width * scale))
     H = Math.max(1, Math.round(canvas.clientHeight * scale))
     canvas.width = W
     canvas.height = H

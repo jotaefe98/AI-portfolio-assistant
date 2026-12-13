@@ -80,7 +80,7 @@ export function Composer({ onSend, disabled = false, accessory }: ComposerProps)
           <Icon name="send" />
         </button>
       </div>
-      <div className="relative px-8 text-center text-[0.65rem] text-fg-subtle md:px-12 md:text-xs">
+      <div className="text-legible relative px-8 text-center text-[0.65rem] text-fg-subtle md:px-12 md:text-xs">
         {/* Phones get one short line; wider screens have room for the full wording. */}
         <p className="truncate md:hidden">
           Sourced answers only · remembers the last {REMEMBERED_MESSAGES} messages

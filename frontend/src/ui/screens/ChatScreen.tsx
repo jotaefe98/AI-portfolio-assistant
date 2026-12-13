@@ -46,7 +46,7 @@ function Welcome({ onPick }: { onPick: (question: string) => void }) {
         </p>
       </Card>
       <section aria-labelledby="suggested" className="flex flex-col gap-3">
-        <h2 id="suggested" className="text-lg font-semibold tracking-tight">
+        <h2 id="suggested" className="text-legible text-lg font-semibold tracking-tight">
           What would you like to know?
         </h2>
         <SuggestedQuestions onPick={onPick} />
@@ -74,7 +74,7 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
         end={<SynthwaveToggle on={synthwave} onToggle={toggleSynthwave} />}
       >
         {/* A new chat has no title yet: the welcome card says what this is. */}
-        {!empty && <h1 className="truncate font-medium">{chat.title ?? 'New chat'}</h1>}
+        {!empty && <h1 className="text-legible truncate font-medium">{chat.title ?? 'New chat'}</h1>}
       </TopBar>
 
       <main className="flex-1 overflow-y-auto">

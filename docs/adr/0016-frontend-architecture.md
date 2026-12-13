@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.10
+- **Version:** 1.11
 - **Date:** 2026-12-12
 
 ## Context
@@ -85,7 +85,8 @@ the same idea on the frontend means one mental model for the whole system.
     its brightness, speed and look are set in one place. It is off by default, the choice
     is remembered in that browser, and the scene holds still for people who ask their
     device to reduce motion. Every few seconds a light sweeps over the button so it is
-    noticed.
+    noticed. Chips and answer bubbles have a dark frosted fill, and text that sits
+    straight on the background a soft dark halo, so they stay readable over the scene.
   - **Shapes:** large rounded cards, pill buttons and chips (outlined; filled when
     chosen), one font, generous spacing.
   - **Motion** is subtle (answers fade in, sheets slide) and switched off for people who
