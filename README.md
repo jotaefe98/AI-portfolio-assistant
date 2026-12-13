@@ -30,6 +30,7 @@ backend/    API service (Python, FastAPI), hexagonal: domain / application / ada
 frontend/   web app (React, TypeScript, Vite), served by nginx in its container
 infra/      infrastructure as code (Terraform), from the deploy step onwards
 docs/       build plan and architecture decisions
+scripts/    local helpers (laggy mode)
 ```
 
 ## Run it locally
@@ -134,3 +135,22 @@ npm ci && npm run lint && npm run typecheck && npm test
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope): summary`);
 every change reaches `main` through a squash-merged pull request.
+
+### Testing with cloud-like latency
+
+Locally the database answers in well under a millisecond, which hides problems that only
+appear after a deploy. Laggy mode sends the API's database traffic through
+[Toxiproxy](https://github.com/Shopify/toxiproxy), which adds delay to every reply:
+
+```bash
+scripts/laggy.sh on cross-region
+```
+
+Presets: `same-region` (4 ms), `cross-region` (40 ms), `far` (120 ms) and `outage` (the
+database is unreachable). Switch with `scripts/laggy.sh preset far`, and go back to a
+direct database with `scripts/laggy.sh off`. For lag between the browser and the API, use
+the browser's network throttling (Chrome DevTools, Network, "Slow 4G").
+
+An integration test also counts the database round trips one question makes, against a
+budget, so a change that adds queries fails before it is felt as lag
+(`tests/integration/test_round_trips.py`).
