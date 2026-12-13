@@ -86,10 +86,13 @@ def _gateway(engine: AsyncEngine) -> ModelGateway:
     except ValidationError:
         sys.exit("Invalid configuration, check these env vars: CHAT_MODEL, EMBEDDING_MODEL")
     return ModelGateway(
-        chat=LiteLLMChatProvider(models.chat_model),
-        embeddings=LiteLLMEmbeddingProvider(models.embedding_model, EMBEDDING_DIMENSIONS),
+        chat=LiteLLMChatProvider(models.chat_model, models.model_timeout_seconds),
+        embeddings=LiteLLMEmbeddingProvider(
+            models.embedding_model, EMBEDDING_DIMENSIONS, models.model_timeout_seconds
+        ),
         prices=PRICE_TABLE,
         usage_log=PostgresUsageLog(engine),
+        timeout_seconds=models.model_timeout_seconds,
     )
 
 

@@ -1,5 +1,6 @@
 """Use case: the only door to any model. Every call is priced, timed and logged."""
 
+import asyncio
 import logging
 import time
 from decimal import Decimal
@@ -19,6 +20,9 @@ from portfolio.domain.model_usage import (
 
 log = logging.getLogger(__name__)
 
+# Longest a single model call may take. A stuck provider must not hold a question open.
+DEFAULT_TIMEOUT_SECONDS = 20.0
+
 
 class ModelGateway:
     def __init__(
@@ -28,6 +32,7 @@ class ModelGateway:
         prices: PriceTable,
         usage_log: UsageLog,
         clock: Clock = time.monotonic,
+        timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> None:
         # Fail at startup, not at the first call, if a configured model has no price.
         prices.price_of(chat.model)
@@ -37,13 +42,15 @@ class ModelGateway:
         self._prices = prices
         self._usage_log = usage_log
         self._clock = clock
+        self._timeout = timeout_seconds
 
     async def chat(self, context: CallContext, request: ChatRequest) -> ChatCompletion:
         model = self._chat.model
         price = self._prices.price_of(model)
         started = self._clock()
         try:
-            completion = await self._chat.complete(request)
+            async with asyncio.timeout(self._timeout):
+                completion = await self._chat.complete(request)
         except Exception as error:
             await self._record_failure(context, Operation.CHAT, model, started, error)
             raise ModelCallFailed(model) from error
@@ -69,7 +76,8 @@ class ModelGateway:
         price = self._prices.price_of(model)
         started = self._clock()
         try:
-            embeddings = await self._embeddings.embed(texts, purpose)
+            async with asyncio.timeout(self._timeout):
+                embeddings = await self._embeddings.embed(texts, purpose)
         except Exception as error:
             await self._record_failure(context, Operation.EMBEDDING, model, started, error)
             raise ModelCallFailed(model) from error

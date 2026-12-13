@@ -37,6 +37,7 @@ def _gateway(
     chat: FakeChatProvider | None = None,
     embeddings: FakeEmbeddingProvider | None = None,
     usage_log: FakeUsageLog | None = None,
+    timeout_seconds: float = 20.0,
 ) -> ModelGateway:
     return ModelGateway(
         chat=chat or FakeChatProvider(),
@@ -44,6 +45,7 @@ def _gateway(
         prices=PRICES,
         usage_log=usage_log if usage_log is not None else FakeUsageLog(),
         clock=FakeClock(step_seconds=0.25),
+        timeout_seconds=timeout_seconds,
     )
 
 
@@ -104,6 +106,18 @@ async def test_a_failed_call_is_logged_and_reported() -> None:
     assert not row.succeeded
     assert row.error == "TimeoutError"
     assert row.cost_usd == 0
+
+
+async def test_a_call_that_takes_too_long_is_cut_off_logged_and_reported() -> None:
+    usage_log = FakeUsageLog()
+    chat = FakeChatProvider(delay_seconds=5)
+    gateway = _gateway(chat=chat, usage_log=usage_log, timeout_seconds=0.05)
+    with pytest.raises(ModelCallFailed):
+        await gateway.chat(CONTEXT, REQUEST)
+
+    [row] = usage_log.rows
+    assert not row.succeeded
+    assert row.error == "TimeoutError"
 
 
 async def test_a_failing_usage_log_does_not_break_the_request(

@@ -1,7 +1,7 @@
 # 0005. Gemini via LiteLLM, schema-enforced and citation-grounded answers
 
 - **Status:** Proposed
-- **Version:** 1.4
+- **Version:** 1.5
 - **Date:** 2026-12-12
 
 ## Context
@@ -18,7 +18,7 @@ invent facts about a career, and the frontend needs predictable output to render
   server maps back to the chunk. Short numbers cost fewer tokens than chunk IDs and cannot be
   mistyped into another valid ID.
 - **Server-side checks:** a citation must name a retrieved source and quote it word for word
-  (case and spacing ignored); an answer that claims something (`answered: true`) must cite at
+  (case, spacing and Markdown bold or code marks ignored); an answer that claims something (`answered: true`) must cite at
   least one source; `answered: false` means "the sources do not say", with no citations;
   every link in an answer must appear in a retrieved source, so the model can share a
   project's link but never invent one. The chat renders those links as clickable.
@@ -30,6 +30,10 @@ invent facts about a career, and the frontend needs predictable output to render
 - **On a failed check:** one repair attempt (the model sees its output and the reason), then a
   safe fallback that says no reliable answer was found. An unchecked answer is never returned.
   Rejections are logged with their reason.
+- **Timeout:** one model call may take at most `MODEL_TIMEOUT_SECONDS` (20 s by default).
+  The gateway enforces it itself, not only the provider library, so a stuck provider cannot
+  hold a question open. A timed-out call is logged as failed, and the person is told the
+  assistant is temporarily unavailable and can try again.
 - Embeddings also go through LiteLLM: a Gemini embedding model at **768 dimensions**.
 - **Models today:** `gemini/gemini-3.1-flash-lite` for chat and `gemini/gemini-embedding-001`
   for embeddings (documents and queries are encoded with different task types). Exact model

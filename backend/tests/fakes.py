@@ -1,5 +1,6 @@
 """In-memory fakes of the ports, for unit tests."""
 
+import asyncio
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -41,14 +42,18 @@ class FakeChatProvider:
         prompt_tokens: int = 1_000,
         completion_tokens: int = 200,
         raises: Exception | None = None,
+        delay_seconds: float = 0.0,
     ) -> None:
         self.model = model
         self._completion = ChatCompletion(text, prompt_tokens, completion_tokens)
         self._raises = raises
+        self._delay = delay_seconds
         self.requests: list[ChatRequest] = []
 
     async def complete(self, request: ChatRequest) -> ChatCompletion:
         self.requests.append(request)
+        if self._delay:
+            await asyncio.sleep(self._delay)
         if self._raises:
             raise self._raises
         return self._completion

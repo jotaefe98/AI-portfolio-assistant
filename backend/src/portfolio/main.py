@@ -47,10 +47,13 @@ def create_app(
     engine = create_async_engine(str(settings.database_url), pool_pre_ping=True)
     engines = [engine]
     gateway = ModelGateway(
-        chat=LiteLLMChatProvider(models.chat_model),
-        embeddings=LiteLLMEmbeddingProvider(models.embedding_model, EMBEDDING_DIMENSIONS),
+        chat=LiteLLMChatProvider(models.chat_model, models.model_timeout_seconds),
+        embeddings=LiteLLMEmbeddingProvider(
+            models.embedding_model, EMBEDDING_DIMENSIONS, models.model_timeout_seconds
+        ),
         prices=PRICE_TABLE,
         usage_log=PostgresUsageLog(engine),
+        timeout_seconds=models.model_timeout_seconds,
     )
     login_sessions = PostgresLoginSessions(engine)
     audiences = PostgresAudienceDirectory(engine)
