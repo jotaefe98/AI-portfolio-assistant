@@ -4,7 +4,7 @@ import { routes } from '../../app/routes'
 import { renderRoutes } from '../../test/render'
 
 describe('Settings', () => {
-  it('shows the account, how Jotabot is built, and what is stored', async () => {
+  it('shows the account, about Jotaefebot, and what is stored', async () => {
     renderRoutes(routes, '/settings')
     const account = await screen.findByRole('region', { name: 'Account' })
     expect(await within(account).findByText('Alex')).toBeInTheDocument()
@@ -13,6 +13,7 @@ describe('Settings', () => {
       'href',
       'https://github.com/jotaefe98/AI-portfolio-assistant',
     )
+    expect(screen.getByRole('region', { name: 'About Jotaefebot' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'What is stored, and why' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument()
   })
@@ -25,6 +26,7 @@ describe('Settings', () => {
       '12 of 60',
     )
     expect(within(usage).getByText('$0.0042 of $0.50')).toBeInTheDocument()
+    expect(within(usage).getByText(/start again at 00:00 UTC, in (\d+ h|\d+ min|less than)/)).toBeInTheDocument()
     const headings = within(screen.getByRole('main'))
       .getAllByRole('heading', { level: 2 })
       .map((h) => h.textContent)

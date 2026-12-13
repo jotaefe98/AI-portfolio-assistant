@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { formatUsd, share, type Usage } from '../../domain/usage'
+import { formatUsd, share, timeUntil, type Usage } from '../../domain/usage'
 import { useLogOut, useSession } from '../../hooks/useSession'
+import { useNow } from '../../hooks/useNow'
 import { useUsage } from '../../hooks/useUsage'
 import { Button } from '../design/Button'
 import { Card } from '../design/Card'
@@ -48,7 +49,7 @@ function Meter({ label, used, limit, shown }: { label: string; used: number; lim
 }
 
 function UsageDetails({ usage }: { usage: Usage }) {
-  const resets = usage.resetsAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const now = useNow()
   return (
     <div className="flex flex-col gap-4">
       <Meter
@@ -71,7 +72,7 @@ function UsageDetails({ usage }: { usage: Usage }) {
       />
       <p className="text-sm text-fg-subtle">
         Limits are checked before every question, so no model call is made once one is reached.
-        Daily counts start again at {resets}.
+        Daily counts start again at 00:00 UTC, in {timeUntil(usage.resetsAt, now)}.
       </p>
     </div>
   )
@@ -117,7 +118,7 @@ export function SettingsScreen() {
 
         <UsageSection />
 
-        <Section title="How Jotabot is built">
+        <Section title="About Jotaefebot">
           <p>
             Jotabot is part of the portfolio: the way it is built is meant to be read. Every
             answer is drawn only from the candidate&apos;s documents and cites them. Each
@@ -140,13 +141,9 @@ export function SettingsScreen() {
             <li>The size and cost of each answer: to enforce the usage limits.</li>
             <li>A sign-in session for 30 days, kept in a cookie that scripts cannot read.</li>
           </ul>
-          <p className="mt-3 text-sm text-fg-subtle">
-            The candidate may also keep a short note about your company and role, used only
-            to tailor answers.
-          </p>
         </Section>
 
-        <Button variant="secondary" icon="logout" onClick={logOut} disabled={pending} className="self-start">
+        <Button variant="danger" icon="logout" onClick={logOut} disabled={pending} className="self-start">
           Log out
         </Button>
       </div>
