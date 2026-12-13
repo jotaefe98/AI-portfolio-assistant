@@ -5,17 +5,7 @@ import { Icon } from '../design/Icon'
 import { HomeWordmark } from './HomeWordmark'
 import { MenuContent } from './MenuContent'
 import { MenuDrawer } from './MenuDrawer'
-import { ShellContext, type Shell } from './shell'
-
-const SIDEBAR_KEY = 'jotabot.sidebar'
-
-function storedSidebarOpen(): boolean {
-  try {
-    return localStorage.getItem(SIDEBAR_KEY) !== 'closed'
-  } catch {
-    return true
-  }
-}
+import { SIDEBAR_KEY, ShellContext, storedSidebarOpen, type Shell } from './shell'
 
 /**
  * The frame around every signed-in screen. Larger screens get a sidebar beside the

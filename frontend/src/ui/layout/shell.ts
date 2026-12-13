@@ -15,3 +15,14 @@ export const ShellContext = createContext<Shell | null>(null)
 export function useShell(): Shell | null {
   return useContext(ShellContext)
 }
+
+export const SIDEBAR_KEY = 'jotabot.sidebar'
+
+/** Whether the sidebar was left open on this device (open unless closed on purpose). */
+export function storedSidebarOpen(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== 'closed'
+  } catch {
+    return true
+  }
+}
