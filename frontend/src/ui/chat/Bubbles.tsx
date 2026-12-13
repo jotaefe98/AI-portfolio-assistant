@@ -5,6 +5,7 @@ import { splitLinks } from '../../domain/links'
 import type { MessageView } from '../../hooks/useConversation'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
+import { useReveal } from './useReveal'
 
 const appear = {
   initial: { opacity: 0, y: 8 },
@@ -32,10 +33,15 @@ export function QuestionBubble({ message }: { message: MessageView }) {
 interface AnswerBubbleProps {
   answer: Answer
   onOpenSource: (source: Source, number: number) => void
+  /** A just-arrived answer: write it out quickly, as if streamed. */
+  reveal?: boolean
+  onGrow?: () => void
 }
 
-export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
+export function AnswerBubble({ answer, onOpenSource, reveal = false, onGrow }: AnswerBubbleProps) {
   const [copied, setCopied] = useState(false)
+  const shown = useReveal(answer.text, reveal, onGrow)
+  const writing = shown < answer.text.length
   // The tick shows only once the text is really copied (browsers refuse the clipboard on
   // plain-HTTP addresses, and the user can deny it).
   const copy = async () => {
@@ -62,6 +68,16 @@ export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
             Not in the documents
           </p>
         )}
+        {writing ? (
+          <>
+            {/* Screen readers get the whole answer once, not every step of the writing. */}
+            <p className="sr-only">{answer.text}</p>
+            <p aria-hidden="true" className="leading-relaxed whitespace-pre-wrap">
+              {answer.text.slice(0, shown)}
+              <span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-fg-muted" />
+            </p>
+          </>
+        ) : (
         <p className="leading-relaxed whitespace-pre-wrap">
           {splitLinks(answer.text).map((part, index) =>
             part.kind === 'link' ? (
@@ -79,8 +95,10 @@ export function AnswerBubble({ answer, onOpenSource }: AnswerBubbleProps) {
             ),
           )}
         </p>
+        )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 pl-1">
+      {/* Sources and actions come in once the answer is written. */}
+      <div className={cx('flex flex-wrap items-center gap-2 pl-1', writing ? 'invisible' : 'animate-fade-in')}>
         {answer.sources.map((source, index) => (
           <button
             key={`${source.chunkId}-${index}`}

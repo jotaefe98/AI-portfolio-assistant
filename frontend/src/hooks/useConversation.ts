@@ -9,7 +9,11 @@ import { usePorts } from './portsContext'
 export const chatKey = (id: string) => ['chat', id] as const
 
 /** A message as shown: a question can still be on its way, or have failed to send. */
-export type MessageView = Message & { delivery?: 'sending' | 'failed' }
+export type MessageView = Message & {
+  delivery?: 'sending' | 'failed'
+  /** The answer that just arrived on this screen (written out as if streamed). */
+  fresh?: boolean
+}
 
 export interface ConversationView {
   status: 'new' | 'loading' | 'ready' | 'not-found' | 'error'
@@ -38,6 +42,8 @@ export function useConversation(
   const queryClient = useQueryClient()
   const [startedId, setStartedId] = useState<string | null>(null)
   const [failed, setFailed] = useState<{ question: string; problem: Problem } | null>(null)
+  // The text of the answer that arrived while this screen was open, to write it out.
+  const [freshAnswer, setFreshAnswer] = useState<string | null>(null)
   const id = chatId ?? startedId ?? undefined
 
   const chat = useQuery({
@@ -51,6 +57,7 @@ export function useConversation(
     mutationFn: (question: string) => assistant.ask(question, id),
     onMutate: () => setFailed(null),
     onSuccess: (asked, question) => {
+      setFreshAnswer(asked.answer.text)
       queryClient.setQueryData<Chat>(chatKey(asked.chatId), (old) => ({
         id: asked.chatId,
         title: old?.title ?? titleFor(question),
@@ -68,6 +75,10 @@ export function useConversation(
   })
 
   const messages: MessageView[] = [...(chat.data?.messages ?? [])]
+  const last = messages.at(-1)
+  if (last?.role === 'assistant' && last.text === freshAnswer) {
+    messages[messages.length - 1] = { ...last, fresh: true }
+  }
   if (asking.isPending && asking.variables) {
     messages.push({ role: 'user', text: asking.variables, delivery: 'sending' })
   } else if (failed) {

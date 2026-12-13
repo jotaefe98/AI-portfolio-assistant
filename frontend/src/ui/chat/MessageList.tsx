@@ -19,6 +19,9 @@ export function MessageList({ messages, thinking }: MessageListProps) {
     end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
   }, [messages.length, thinking])
 
+  // While an answer is written out it grows: keep its end in view.
+  const keepInView = () => end.current?.scrollIntoView?.({ block: 'end' })
+
   return (
     <div role="log" aria-label="Conversation" className="flex flex-col gap-5">
       {messages.map((message, index) =>
@@ -28,6 +31,8 @@ export function MessageList({ messages, thinking }: MessageListProps) {
           <AnswerBubble
             key={index}
             answer={message}
+            reveal={message.fresh}
+            onGrow={keepInView}
             onOpenSource={(source, number) => setOpen({ source, number })}
           />
         ),
