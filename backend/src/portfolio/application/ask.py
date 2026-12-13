@@ -18,7 +18,6 @@ from portfolio.domain.answers import (
 from portfolio.domain.chat import AnswerRecord, CitedSource, SessionNotFound
 from portfolio.domain.model_usage import CallContext, ChatMessage, ChatRequest
 from portfolio.domain.prompting import (
-    Turn,
     build_messages,
     follow_up_context,
     repair_messages,
@@ -81,7 +80,12 @@ class AskQuestion:
             session = found
 
         context = CallContext(scope.tenant_id, user_id=asker.user_id, session_id=session.id)
-        history = await self._history.recent(scope, session.id, HISTORY_TURNS)
+        # A chat started just now has no history yet: no need to read it.
+        history = (
+            []
+            if session_id is None
+            else await self._history.recent(scope, session.id, HISTORY_TURNS)
+        )
         retrieval = await self._retrieve.execute(
             scope, question, context, follow_up=follow_up_context(question, history)
         )
@@ -89,9 +93,8 @@ class AskQuestion:
         messages = build_messages(self._candidate, audience, sources, history, question)
         answer = await self._grounded_answer(context, messages, sources, audience.private_notes)
 
-        await self._history.append(scope, session.id, Turn("user", question))
-        await self._history.append(
-            scope, session.id, Turn("assistant", answer.text), _record_of(answer)
+        await self._history.append_exchange(
+            scope, session.id, question, _record_of(answer), answer.text
         )
         return AskResult(session_id=session.id, answer=answer)
 

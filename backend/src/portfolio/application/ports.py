@@ -3,13 +3,13 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
 from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.documents import Document
 from portfolio.domain.ingestion import Chunk, SourceDocument
+from portfolio.domain.limits import UsageSoFar, Windows
 from portfolio.domain.model_usage import (
     ChatCompletion,
     ChatRequest,
@@ -165,6 +165,13 @@ class ChatHistory(Protocol):
         """Stores a message; an assistant message also keeps its answer's sources."""
         ...
 
+    async def append_exchange(
+        self, scope: TenantScope, session_id: UUID, question: str, answer: AnswerRecord, text: str
+    ) -> None:
+        """Stores a question and its answer together (one transaction, so one trip to the
+        database instead of two, and never a question saved without its answer)."""
+        ...
+
     async def all(self, scope: TenantScope, session_id: UUID) -> list[MessageRecord]:
         """Every message of the session, oldest first."""
         ...
@@ -235,16 +242,8 @@ class AccessAdmin(Protocol):
 class UsageCounter(Protocol):
     """Counts what has been used, for rate limits and spend caps."""
 
-    async def questions_since(self, scope: TenantScope, user_id: UUID, since: datetime) -> int:
-        """Questions the user asked since then."""
-        ...
-
-    async def spend_since(
-        self, scope: TenantScope, since: datetime, user_id: UUID | None = None
-    ) -> Decimal:
-        """USD spent on model calls since then, for the tenant, or for one of its users."""
-        ...
-
-    async def global_spend_since(self, since: datetime) -> Decimal:
-        """USD spent since then across every tenant and the admin CLI."""
+    async def usage(self, scope: TenantScope, user_id: UUID, windows: Windows) -> UsageSoFar:
+        """Everything the limits need, read in one go (one round trip): the user's questions
+        in the last minute and today, the user's and the tenant's spend today, and the
+        global spend today and this month (every tenant and the admin CLI)."""
         ...

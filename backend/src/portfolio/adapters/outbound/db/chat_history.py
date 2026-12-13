@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import insert, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from portfolio.adapters.outbound.db.tables import chat_messages
@@ -104,3 +104,22 @@ class PostgresChatHistory:
         )
         async with tenant_transaction(self._engine, scope) as connection:
             await connection.execute(statement)
+
+    async def append_exchange(
+        self, scope: TenantScope, session_id: UUID, question: str, answer: AnswerRecord, text: str
+    ) -> None:
+        # Both rows in one transaction share its now(), so each takes the clock's own time
+        # instead: the question then stays before its answer.
+        rows = (("user", question, None), ("assistant", text, _to_json(answer)))
+        async with tenant_transaction(self._engine, scope) as connection:
+            for role, content, record in rows:
+                await connection.execute(
+                    insert(chat_messages).values(
+                        session_id=session_id,
+                        tenant_id=scope.tenant_id,
+                        role=role,
+                        content=content,
+                        answer=record,
+                        created_at=func.clock_timestamp(),
+                    )
+                )

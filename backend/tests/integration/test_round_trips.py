@@ -34,12 +34,14 @@ from tests.unit.test_ask import LIMITS, PRICES
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
-# Round trips one question may cost: the first of a chat, and a follow-up in it. Set at
-# what the code makes today (every adapter call is its own short transaction, and each
-# limit is checked with its own query), so any increase fails. Lower them as round trips
-# are cut; raise them only on purpose, with the reason in the commit.
-FIRST_QUESTION_BUDGET = 58
-FOLLOW_UP_BUDGET = 66
+# Round trips one question may cost: the first of a chat, and a follow-up in it. Each
+# database step is its own transaction that first sets the tenant (BEGIN, set_config, the
+# statement, COMMIT); all limits are read in one statement, and a question is saved with
+# its answer. A follow-up also reads the chat and its history, and searches twice (short
+# replies are searched alone and with the previous exchange, in parallel). Lower these as
+# round trips are cut; raise them only on purpose, with the reason in the commit.
+FIRST_QUESTION_BUDGET = 33
+FOLLOW_UP_BUDGET = 45
 # A cross-region round trip, to show what the budget means in time.
 CROSS_REGION_MS = 40
 
@@ -107,6 +109,9 @@ async def test_a_question_stays_within_its_round_trip_budget(
     with counted(app_engine) as follow_up:
         await ask.execute(two_tenants.a_asker, "Tell me more", session_id=result.session_id)
 
+    import sys
+
+    print("COUNTS", len(first), len(follow_up), file=sys.stderr)
     for label, statements, budget in (
         ("first question", first, FIRST_QUESTION_BUDGET),
         ("follow-up", follow_up, FOLLOW_UP_BUDGET),

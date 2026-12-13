@@ -9,7 +9,6 @@ from portfolio.domain.limits import (
     LimitReached,
     Limits,
     PersonalUsage,
-    UsageSoFar,
     Windows,
     first_limit_reached,
 )
@@ -26,16 +25,8 @@ class CheckLimits:
 
     async def execute(self, asker: Asker) -> None:
         """Raises LimitReached if the asker may not ask another question right now."""
-        windows = Windows.at(self._now())
-        scope, user_id, counter = asker.scope, asker.user_id, self._counter
-        used = UsageSoFar(
-            questions_last_minute=await counter.questions_since(scope, user_id, windows.minute_ago),
-            questions_today=await counter.questions_since(scope, user_id, windows.start_of_day),
-            user_spend_today=await counter.spend_since(scope, windows.start_of_day, user_id),
-            tenant_spend_today=await counter.spend_since(scope, windows.start_of_day),
-            global_spend_today=await counter.global_spend_since(windows.start_of_day),
-            global_spend_this_month=await counter.global_spend_since(windows.start_of_month),
-        )
+        scope = asker.scope
+        used = await self._counter.usage(scope, asker.user_id, Windows.at(self._now()))
         limit = first_limit_reached(self._limits, used)
         if limit is not None:
             log.warning(
@@ -55,13 +46,13 @@ class ShowUsage:
 
     async def execute(self, asker: Asker) -> PersonalUsage:
         windows = Windows.at(self._now())
-        scope, user_id, counter = asker.scope, asker.user_id, self._counter
+        used = await self._counter.usage(asker.scope, asker.user_id, windows)
         return PersonalUsage(
-            questions_last_minute=await counter.questions_since(scope, user_id, windows.minute_ago),
+            questions_last_minute=used.questions_last_minute,
             questions_per_minute=self._limits.questions_per_minute,
-            questions_today=await counter.questions_since(scope, user_id, windows.start_of_day),
+            questions_today=used.questions_today,
             questions_per_day=self._limits.questions_per_day,
-            spend_today_usd=await counter.spend_since(scope, windows.start_of_day, user_id),
+            spend_today_usd=used.user_spend_today,
             daily_spend_limit_usd=self._limits.user_daily_usd,
             resets_at=windows.start_of_day + timedelta(days=1),
         )

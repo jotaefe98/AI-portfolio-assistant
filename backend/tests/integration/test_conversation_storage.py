@@ -105,10 +105,11 @@ async def test_an_answer_keeps_its_sources_when_reopened(
     history = PostgresChatHistory(app_engine)
     source = CitedSource(uuid4(), "Career", "career.md", "p95 latency to 180 ms")
     record = AnswerRecord(answered=True, confidence=Confidence.HIGH, sources=(source,))
-    await history.append(a.scope, session.id, Turn("user", "How fast?"))
-    await history.append(a.scope, session.id, Turn("assistant", "180 ms."), record)
+    # Saved together, as a question is: the question stays before its answer.
+    await history.append_exchange(a.scope, session.id, "How fast?", record, "180 ms.")
 
     question, answer = await history.all(a.scope, session.id)
+    assert question.created_at < answer.created_at
     assert (question.role, question.answer) == ("user", None)
     assert (answer.content, answer.answer) == ("180 ms.", record)
     assert await history.all(two_tenants.b.scope, session.id) == []

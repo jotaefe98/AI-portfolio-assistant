@@ -7,12 +7,13 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from portfolio.adapters.inbound.http.app import Access, build_http_app
+from portfolio.adapters.inbound.http.app import SESSION_COOKIE, Access, build_http_app
 from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
 from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import ShowUsage
 from portfolio.domain.access import hash_token
+from portfolio.domain.tenancy import Asker
 from tests.fakes import (
     FakeAudienceDirectory,
     FakeChatProvider,
@@ -289,3 +290,32 @@ def test_usage_needs_a_login_and_shows_the_persons_counts_against_the_limits() -
         "daily_spend_limit_usd",
         "resets_at",
     }
+
+
+class _UnreachableSessions(FakeLoginSessions):
+    async def resolve(self, session_hash: str) -> Asker | None:
+        raise ConnectionRefusedError("database down")
+
+
+def test_an_unreachable_database_is_a_503_not_a_crash() -> None:
+    sessions = _UnreachableSessions()
+    access = Access(
+        log_in=LogIn(sessions),
+        authenticate=Authenticate(sessions),
+        log_out=LogOut(sessions),
+        audiences=FakeAudienceDirectory({}),
+        candidate="Sam Rivera",
+        secure_cookie=False,
+    )
+    app = build_http_app(
+        check_readiness=CheckReadiness([]),
+        cors_allowed_origins=[],
+        on_shutdown=_noop,
+        access=access,
+        unavailable_errors=(OSError,),
+    )
+    client = TestClient(app, raise_server_exceptions=False)
+    client.cookies.set(SESSION_COOKIE, "a-session")
+    response = client.get("/api/me")
+    assert response.status_code == 503
+    assert "not reachable" in response.json()["detail"]

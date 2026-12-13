@@ -1,5 +1,6 @@
 """Inbound adapter: the HTTP API."""
 
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from portfolio.application.access import (
@@ -31,6 +33,9 @@ from portfolio.domain.model_usage import ModelCallFailed
 from portfolio.domain.tenancy import Asker, UserNotInTenant
 
 SESSION_COOKIE = "portfolio_session"
+
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,7 +168,12 @@ def build_http_app(
     open_chat: OpenChat | None = None,
     delete_chat: DeleteChat | None = None,
     show_usage: ShowUsage | None = None,
+    unavailable_errors: tuple[type[Exception], ...] = (),
 ) -> FastAPI:
+    """`unavailable_errors` are the errors that mean a dependency (the database) cannot be
+    reached; the composition root names them, so this adapter imports no driver. They are
+    answered 503, which the app shows as "not reachable, try again", not as a crash."""
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
@@ -178,6 +188,16 @@ def build_http_app(
         # The login cookie must travel with the frontend's requests.
         allow_credentials=True,
     )
+
+    async def unavailable(_: Request, error: Exception) -> JSONResponse:
+        _log.warning("dependency unreachable: %s", type(error).__name__)
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Jotabot is not reachable right now. Please try again shortly."},
+        )
+
+    for error_type in unavailable_errors:
+        app.add_exception_handler(error_type, unavailable)
 
     @app.get("/health")
     async def live() -> LiveResponse:
