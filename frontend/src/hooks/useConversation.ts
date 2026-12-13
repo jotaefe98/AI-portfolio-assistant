@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { titleFor, type Chat, type Message } from '../domain/conversation'
 import { asProblem, type Problem } from '../domain/problems'
 import { CHATS_KEY } from './useChats'
+import { USAGE_KEY } from './useUsage'
 import { usePorts } from './portsContext'
 
 export const chatKey = (id: string) => ['chat', id] as const
@@ -62,6 +63,8 @@ export function useConversation(
       }
     },
     onError: (error, question) => setFailed({ question, problem: asProblem(error) }),
+    // Every question counts against the limits, answered or not: the usage ring follows.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: USAGE_KEY }),
   })
 
   const messages: MessageView[] = [...(chat.data?.messages ?? [])]

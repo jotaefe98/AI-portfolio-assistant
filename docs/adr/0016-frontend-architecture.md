@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.8
+- **Version:** 1.9
 - **Date:** 2026-12-12
 
 ## Context
@@ -89,7 +89,7 @@ the same idea on the frontend means one mental model for the whole system.
   screen readers, and colour contrast checked against WCAG AA.
 - **Libraries, each for one job:**
   - Tailwind CSS: utility styling on top of the tokens.
-  - Radix UI primitives: accessible dialogs, sheets, menus and tooltips.
+  - Radix UI primitives: accessible dialogs, sheets, menus, popovers and tooltips.
   - Motion: animation.
   - TanStack Query: server state (who is logged in, sending questions).
   - React Router: two routes, the login page and the chat.

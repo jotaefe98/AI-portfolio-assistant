@@ -8,6 +8,7 @@ import { ThinkingDots } from '../design/ThinkingDots'
 import { Composer } from '../chat/Composer'
 import { MessageList } from '../chat/MessageList'
 import { SuggestedQuestions } from '../chat/SuggestedQuestions'
+import { UsageWidget } from '../chat/UsageWidget'
 import { TopBar } from '../layout/TopBar'
 
 /** Carried when a new chat gets its id, so the same screen stays on (no re-mount). */
@@ -113,7 +114,9 @@ function ChatScreen({ chatId }: { chatId: string | undefined }) {
             </Banner>
           </div>
         )}
-        {chat.status !== 'not-found' && <Composer onSend={chat.ask} disabled={chat.thinking} />}
+        {chat.status !== 'not-found' && (
+          <Composer onSend={chat.ask} disabled={chat.thinking} accessory={<UsageWidget />} />
+        )}
       </div>
     </div>
   )

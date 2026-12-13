@@ -1,7 +1,7 @@
 # 0007. Passwordless allowlist auth, rate limits and spend circuit breakers
 
 - **Status:** Proposed
-- **Version:** 2.3
+- **Version:** 2.4
 - **Date:** 2026-12-12
 
 ## Context
@@ -52,7 +52,9 @@ wallet with no lock on it.
 - **Visible to each person:** Settings shows their own questions today and this minute and
   the cost of their answers today, each against its limit, with when the daily counts reset:
   always 00:00 UTC, shown as that fixed time plus the time left (`GET /api/usage`). The
-  messages for a reached daily limit say the same. Company and global budgets are not shown: they would reveal
+  messages for a reached daily limit say the same. In the chat, a ring beside the send
+  button fills as the person's fullest limit does; clicking it shows each limit with its
+  percentage and reset, and links to Settings. It refreshes after every question. Company and global budgets are not shown: they would reveal
   other people's activity.
 - **Starting values** (env vars, so they change without a release): 5 questions a minute and
   60 a day per user; $0.50 per user a day, $2 per tenant a day, $5 a day and $30 a month

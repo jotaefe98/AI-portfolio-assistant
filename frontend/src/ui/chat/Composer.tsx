@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { COUNTER_FROM_CHARS, MAX_QUESTION_CHARS, REMEMBERED_MESSAGES, canSend } from '../../domain/conversation'
 import { BorderLight } from '../design/BorderLight'
 import { timeToken } from '../design/timeToken'
@@ -8,10 +8,12 @@ import { Icon } from '../design/Icon'
 interface ComposerProps {
   onSend: (question: string) => void
   disabled?: boolean
+  /** Shown beside the send button, such as the usage ring. */
+  accessory?: ReactNode
 }
 
 /** The question box, pinned at the bottom. Enter sends; Shift+Enter adds a line. */
-export function Composer({ onSend, disabled = false }: ComposerProps) {
+export function Composer({ onSend, disabled = false, accessory }: ComposerProps) {
   const [text, setText] = useState('')
   // While the box waits unfocused, a light runs around its border: first after a short
   // delay, then now and then; each change of `lap` replays it. Focusing the box stops it
@@ -68,6 +70,7 @@ export function Composer({ onSend, disabled = false }: ComposerProps) {
           placeholder="Ask about the candidate…"
           className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2.5 leading-snug outline-none placeholder:text-fg-subtle"
         />
+        {accessory}
         <button
           type="submit"
           disabled={!sendable}
