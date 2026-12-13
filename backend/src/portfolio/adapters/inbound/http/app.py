@@ -41,6 +41,8 @@ class Access:
     authenticate: Authenticate
     log_out: LogOut
     audiences: AudienceDirectory
+    # Whose career the assistant presents (CANDIDATE_NAME).
+    candidate: str
     # Send the cookie over HTTPS only. Off only for local development over plain HTTP.
     secure_cookie: bool = True
     # Local development only: sign in without a link. Without it, the route does not exist.
@@ -64,6 +66,8 @@ class LoginRequest(BaseModel):
 class MeResponse(BaseModel):
     name: str
     company: str
+    # Whose career the assistant presents, so the app can name them.
+    candidate: str
 
 
 class AskRequest(BaseModel):
@@ -249,7 +253,9 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
         if audience is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in.")
         # Name and company only: the context notes never leave the server.
-        return MeResponse(name=audience.person, company=audience.company)
+        return MeResponse(
+            name=audience.person, company=audience.company, candidate=access.candidate
+        )
 
     @app.post("/api/login", responses={401: {}})
     async def log_in(body: LoginRequest, response: Response) -> MeResponse:

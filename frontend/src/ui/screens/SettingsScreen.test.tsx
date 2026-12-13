@@ -4,16 +4,17 @@ import { routes } from '../../app/routes'
 import { renderRoutes } from '../../test/render'
 
 describe('Settings', () => {
-  it('shows the account, about Jotaefebot, and what is stored', async () => {
+  it('shows the account, about Jotabot, and what is stored', async () => {
     renderRoutes(routes, '/settings')
     const account = await screen.findByRole('region', { name: 'Account' })
     expect(await within(account).findByText('Alex')).toBeInTheDocument()
     expect(within(account).getByText('Example Co')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Read the code and the design decisions' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'View the repository on GitHub' })).toHaveAttribute(
       'href',
       'https://github.com/jotaefe98/AI-portfolio-assistant',
     )
-    expect(screen.getByRole('region', { name: 'About Jotaefebot' })).toBeInTheDocument()
+    const about = screen.getByRole('region', { name: 'About Jotabot' })
+    expect(within(about).getByText(/prepared with information about Sam Rivera, so it can answer/)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'What is stored, and why' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument()
   })

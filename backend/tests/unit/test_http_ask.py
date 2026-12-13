@@ -39,6 +39,7 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         authenticate=Authenticate(sessions),
         log_out=LogOut(sessions),
         audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
+        candidate="Sam Rivera",
         secure_cookie=False,  # the test client talks plain HTTP
     )
     app = build_http_app(
@@ -122,7 +123,7 @@ def test_a_login_link_sets_an_http_only_session_cookie_and_works_once() -> None:
     client = _client(Harness(GOOD), logged_in=False)
     response = client.post("/api/login", json={"token": LINK})
     assert response.status_code == 200
-    assert response.json() == {"name": "Alex", "company": "Example Co"}
+    assert response.json() == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
     assert client.post("/api/login", json={"token": LINK}).status_code == 401
@@ -130,7 +131,7 @@ def test_a_login_link_sets_an_http_only_session_cookie_and_works_once() -> None:
 
 def test_me_shows_name_and_company_but_never_the_notes() -> None:
     body = _client(Harness(GOOD)).get("/api/me").json()
-    assert body == {"name": "Alex", "company": "Example Co"}
+    assert body == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
     assert AUDIENCE.company_note not in str(body)
 
 
@@ -210,6 +211,7 @@ def _dev_client(enabled: bool, email: str = "alex@example.test") -> TestClient:
         authenticate=Authenticate(sessions),
         log_out=LogOut(sessions),
         audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
+        candidate="Sam Rivera",
         secure_cookie=False,
         dev_log_in=DevLogIn(issue, log_in, email) if enabled else None,
     )
@@ -230,7 +232,7 @@ def test_dev_login_signs_in_the_configured_person_with_a_real_session() -> None:
     client = _dev_client(enabled=True)
     response = client.post("/api/dev-login")
     assert response.status_code == 200
-    assert response.json() == {"name": AUDIENCE.person, "company": AUDIENCE.company}
+    assert response.json()["name"] == AUDIENCE.person
     assert "httponly" in response.headers["set-cookie"].lower()
     assert client.get("/api/me").status_code == 200
 

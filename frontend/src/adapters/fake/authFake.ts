@@ -13,7 +13,7 @@ const notLoggedIn = () => new Problem('not-logged-in', defaultMessage('not-logge
  * Sign-in without a backend. `validTokens` work once each; `signedIn` starts with a session.
  */
 export function createFakeAuth({
-  person = { name: 'Alex', company: 'Example Co' },
+  person = { name: 'Alex', company: 'Example Co', candidate: 'Sam Rivera' },
   validTokens = ['good-token'],
   signedIn = false,
   devLogin = false,

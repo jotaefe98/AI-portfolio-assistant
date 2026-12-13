@@ -5,6 +5,7 @@ import { useNow } from '../../hooks/useNow'
 import { useUsage } from '../../hooks/useUsage'
 import { Button } from '../design/Button'
 import { Card } from '../design/Card'
+import { Icon } from '../design/Icon'
 import { cx } from '../design/cx'
 import { Page } from '../layout/Page'
 
@@ -118,19 +119,24 @@ export function SettingsScreen() {
 
         <UsageSection />
 
-        <Section title="About Jotaefebot">
+        <Section title="About Jotabot">
           <p>
-            Jotabot is part of the portfolio: the way it is built is meant to be read. Every
-            answer is drawn only from the candidate&apos;s documents and cites them. Each
-            company&apos;s material is kept apart, and every model call is metered and capped.
+            Jotabot is an AI assistant prepared with information about {me?.candidate ?? 'the candidate'}
+            , so it can answer questions about their career, their projects, their motivations and
+            the technical decisions behind each project.
           </p>
+          <p className="mt-3">This project is open source: you can find its code on GitHub.</p>
           <a
             href={REPOSITORY_URL}
             target="_blank"
-            rel="noreferrer"
-            className="mt-3 inline-block text-action-strong hover:underline"
+            rel="noopener noreferrer"
+            className={cx(
+              'mt-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium',
+              'bg-ink-800 text-fg ring-1 ring-line transition-colors hover:bg-ink-700',
+            )}
           >
-            Read the code and the design decisions
+            <Icon name="github" />
+            View the repository on GitHub
           </a>
         </Section>
 
