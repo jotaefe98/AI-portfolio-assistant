@@ -1,12 +1,14 @@
 import { useId } from 'react'
 import { cx } from '../design/cx'
+import { useGlint } from '../design/useGlint'
 
 /**
  * The small button that turns the synthwave background on and off: a palm in front of a
- * striped neon sun. Every few seconds a light sweeps across it and a sparkle pops at its
- * corner, so it is noticed without getting in the way.
+ * striped neon sun. On every tick of the shared glint clock (with the question box's light)
+ * a light sweeps across it and a sparkle pops at its corner, so it is noticed.
  */
 export function SynthwaveToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  const lap = useGlint()
   return (
     <button
       type="button"
@@ -21,9 +23,20 @@ export function SynthwaveToggle({ on, onToggle }: { on: boolean; onToggle: () =>
     >
       <span className="relative grid size-8 place-items-center overflow-hidden rounded-full ring-1 ring-[#ff5ac8]/50">
         <PalmSunset className="size-8" />
-        <span className="animate-synthwave-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/60 to-transparent" />
+        {lap > 0 && (
+          <span
+            key={lap}
+            data-testid="synthwave-glint"
+            className="animate-synthwave-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/60 to-transparent"
+          />
+        )}
       </span>
-      <Sparkle className="animate-synthwave-sparkle pointer-events-none absolute top-1 right-1 size-3 text-white" />
+      {lap > 0 && (
+        <Sparkle
+          key={lap}
+          className="animate-synthwave-sparkle pointer-events-none absolute top-1 right-1 size-3 text-white"
+        />
+      )}
     </button>
   )
 }

@@ -37,7 +37,7 @@ describe('Composer', () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 
-  it('runs the border light 5 s after the box is left, then every 15 s, never while typing', () => {
+  it('runs the border light on the glint clock: at 5 s, then every 15 s, never while typing', () => {
     vi.useFakeTimers()
     try {
       const { box } = setup()
@@ -49,17 +49,17 @@ describe('Composer', () => {
       expect(first).toBeInTheDocument()
       act(() => vi.advanceTimersByTime(14900))
       expect(light()).toBe(first)
-      act(() => vi.advanceTimersByTime(100))
+      act(() => vi.advanceTimersByTime(100)) // 20 s
       expect(light()).not.toBe(first)
 
       fireEvent.focus(box)
-      act(() => vi.advanceTimersByTime(30000))
+      act(() => vi.advanceTimersByTime(30000)) // 50 s: its turns at 35 s and 50 s are skipped
       expect(light()).not.toBeInTheDocument()
 
-      // Clicking away starts the count again: nothing at once, the first lap after 5 s.
+      // Clicking away shows nothing at once, and rejoins the same rhythm: next at 65 s.
       fireEvent.blur(box)
       expect(light()).not.toBeInTheDocument()
-      act(() => vi.advanceTimersByTime(4900))
+      act(() => vi.advanceTimersByTime(14900))
       expect(light()).not.toBeInTheDocument()
       act(() => vi.advanceTimersByTime(100))
       expect(light()).toBeInTheDocument()

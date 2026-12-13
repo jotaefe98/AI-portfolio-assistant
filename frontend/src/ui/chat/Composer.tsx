@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { COUNTER_FROM_CHARS, MAX_QUESTION_CHARS, REMEMBERED_MESSAGES, canSend } from '../../domain/conversation'
 import { BorderLight } from '../design/BorderLight'
-import { timeToken } from '../design/timeToken'
+import { numberToken } from '../design/timeToken'
+import { useGlint } from '../design/useGlint'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
 
@@ -15,26 +16,14 @@ interface ComposerProps {
 /** The question box, pinned at the bottom. Enter sends; Shift+Enter adds a line. */
 export function Composer({ onSend, disabled = false, accessory }: ComposerProps) {
   const [text, setText] = useState('')
-  // While the box waits unfocused, a light runs around its border: first after a short
-  // delay, then now and then; each change of `lap` replays it. Focusing the box stops it
-  // and clears the last lap, so clicking away starts the count again from zero.
-  const [lap, setLap] = useState(0)
+  // While the box waits unfocused, a light runs around its border, on the shared glint
+  // clock (so it flashes with the other glints); each new lap replays it. Focusing the box
+  // stops it; clicking away rejoins the clock's rhythm, still in step with the others.
   const [focused, setFocused] = useState(false)
-  useEffect(() => {
-    if (focused) return
-    const delay = timeToken('--border-light-delay', 5000)
-    const every = timeToken('--border-light-interval', 15000)
-    const next = () => setLap((n) => n + 1)
-    let repeat: ReturnType<typeof setInterval> | undefined
-    const first = setTimeout(() => {
-      next()
-      repeat = setInterval(next, every)
-    }, delay)
-    return () => {
-      clearTimeout(first)
-      clearInterval(repeat)
-    }
-  }, [focused])
+  const lap = useGlint(numberToken('--border-light-every-beats', 3), focused)
+  // The lap seen when the box was last focused: only a newer one shows, so clicking away
+  // does not replay an old lap at once.
+  const [lapAtFocus, setLapAtFocus] = useState(0)
   const sendable = canSend(text) && !disabled
 
   const send = (event?: FormEvent) => {
@@ -51,7 +40,7 @@ export function Composer({ onSend, disabled = false, accessory }: ComposerProps)
   return (
     <form onSubmit={send} className="flex flex-col gap-2">
       <div className="relative flex items-end gap-2 rounded-[1.75rem] bg-ink-900/85 p-2 pl-5 ring-1 ring-line backdrop-blur-xl focus-within:ring-action/60">
-        {lap > 0 && !focused && <BorderLight key={lap} radius={28} />}
+        {lap > lapAtFocus && !focused && <BorderLight key={lap} radius={28} />}
         <label htmlFor="question" className="sr-only">
           Your question
         </label>
@@ -63,7 +52,7 @@ export function Composer({ onSend, disabled = false, accessory }: ComposerProps)
           onKeyDown={onKeyDown}
           onFocus={() => {
             setFocused(true)
-            setLap(0)
+            setLapAtFocus(lap)
           }}
           onBlur={() => setFocused(false)}
           enterKeyHint="send"
