@@ -43,6 +43,8 @@ class Access:
     audiences: AudienceDirectory
     # Whose career the assistant presents (CANDIDATE_NAME).
     candidate: str
+    # Where to ask for access without a link (CONTACT_URL), shown on the login page.
+    contact_url: str | None = None
     # Send the cookie over HTTPS only. Off only for local development over plain HTTP.
     secure_cookie: bool = True
     # Local development only: sign in without a link. Without it, the route does not exist.
@@ -61,6 +63,13 @@ class ReadyResponse(BaseModel):
 class LoginRequest(BaseModel):
     # The token from the login link (it travels in the link's fragment, then in this body).
     token: str = Field(min_length=1, max_length=200)
+
+
+class WelcomeResponse(BaseModel):
+    # What the login page shows before anyone signs in: whose portfolio this is, and where
+    # to ask for access. Public by design; nothing about any tenant or person.
+    candidate: str
+    contact_url: str | None
 
 
 class MeResponse(BaseModel):
@@ -267,8 +276,13 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
         audience = await access.audiences.get(asker.scope, asker.user_id)
         if audience is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in.")
-        # Name and company only: the context notes never leave the server.
+        # The name only: the context note never leaves the server.
         return MeResponse(name=audience.person, candidate=access.candidate)
+
+    @app.get("/api/welcome")
+    async def welcome() -> WelcomeResponse:
+        """Whose portfolio this is and where to ask for access, for the login page."""
+        return WelcomeResponse(candidate=access.candidate, contact_url=access.contact_url)
 
     @app.post("/api/login", responses={401: {}})
     async def log_in(body: LoginRequest, request: Request, response: Response) -> MeResponse:

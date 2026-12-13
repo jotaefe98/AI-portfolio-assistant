@@ -40,6 +40,7 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         log_out=LogOut(sessions),
         audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
         candidate="Sam Rivera",
+        contact_url="https://example.test/sam",
         secure_cookie=False,  # the test client talks plain HTTP
     )
     app = build_http_app(
@@ -136,6 +137,11 @@ def test_opening_the_link_again_on_a_signed_in_device_keeps_its_session() -> Non
     assert again.status_code == 200 and "set-cookie" not in again.headers
     assert client.get("/api/me").status_code == 200
     assert client.post("/api/login", json={"token": "made-up"}).status_code == 401
+
+
+def test_the_login_page_learns_whose_portfolio_it_is_without_signing_in() -> None:
+    body = _client(Harness(GOOD), logged_in=False).get("/api/welcome").json()
+    assert body == {"candidate": "Sam Rivera", "contact_url": "https://example.test/sam"}
 
 
 def test_me_shows_the_name_but_never_the_note() -> None:

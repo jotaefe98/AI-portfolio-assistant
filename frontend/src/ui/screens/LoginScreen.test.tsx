@@ -21,7 +21,7 @@ describe('logging in', () => {
   it('signs in with a link opened while the login page is already showing', async () => {
     const auth = createFakeAuth({ validTokens: ['good-token'] })
     const { router } = renderRoutes(routes, '/login', fakePorts({ auth }))
-    expect(await screen.findByText('Jotabot is invitation-only')).toBeInTheDocument()
+    expect(await screen.findByText('Access is private. To sign in, open the personal link you were sent.')).toBeInTheDocument()
     await act(() => router.navigate('/login#token=good-token'))
     expect(await screen.findByText('Hi Alex')).toBeInTheDocument()
     expect(auth.redeemed).toEqual(['good-token'])
@@ -34,9 +34,20 @@ describe('logging in', () => {
     expect(router.state.location.hash).toBe('')
   })
 
-  it('says it is invitation-only to someone without a link', async () => {
-    renderRoutes(routes, '/login', fakePorts({ auth: createFakeAuth() }))
-    expect(await screen.findByText('Jotabot is invitation-only')).toBeInTheDocument()
+  it('says access is private to someone without a link, and where to ask for one', async () => {
+    const auth = createFakeAuth({ contactUrl: 'https://www.linkedin.com/in/sam-rivera/' })
+    renderRoutes(routes, '/login', fakePorts({ auth }))
+    expect(await screen.findByText('Access is private. To sign in, open the personal link you were sent.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sam Rivera’s portfolio assistant' })).toBeInTheDocument()
+    const contact = screen.getByRole('link', { name: 'Contact Sam on LinkedIn' })
+    expect(contact).toHaveAttribute('href', 'https://www.linkedin.com/in/sam-rivera/')
+    expect(contact).toHaveAttribute('target', '_blank')
+  })
+
+  it('names no contact when none is configured', async () => {
+    renderRoutes(routes, '/login', fakePorts({ auth: createFakeAuth({ contactUrl: null }) }))
+    expect(await screen.findByRole('heading', { name: 'Sam Rivera’s portfolio assistant' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Contact/ })).not.toBeInTheDocument()
   })
 
   it('offers a retry when the API cannot be reached', async () => {
@@ -61,7 +72,7 @@ describe('logging in', () => {
 describe('the session', () => {
   it('sends someone who is not signed in to the login page', async () => {
     const { router } = renderRoutes(routes, '/settings', fakePorts({ auth: createFakeAuth() }))
-    expect(await screen.findByText('Jotabot is invitation-only')).toBeInTheDocument()
+    expect(await screen.findByText('Access is private. To sign in, open the personal link you were sent.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
   })
 
@@ -84,7 +95,7 @@ describe('the session', () => {
   it('logs out from Settings', async () => {
     const { router } = renderRoutes(routes, '/settings')
     fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
-    expect(await screen.findByText('Jotabot is invitation-only')).toBeInTheDocument()
+    expect(await screen.findByText('Access is private. To sign in, open the personal link you were sent.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
   })
 

@@ -1,7 +1,7 @@
 # 0007. Passwordless allowlist auth, rate limits and spend circuit breakers
 
 - **Status:** Proposed
-- **Version:** 2.5
+- **Version:** 2.6
 - **Date:** 2026-12-12
 
 ## Context
@@ -28,6 +28,9 @@ wallet with no lock on it.
 - **Access is checked on every request**, not only at login: archiving a tenant or reaching
   a user's `expires_at` ends their open sessions at once. Every invalid case (unknown,
   expired, no access) gets the same answer.
+- **One public read:** `GET /api/welcome` returns only the candidate's name and the contact
+  link (`CONTACT_URL`) for the login page. It reads no database and says nothing about any
+  company or person.
 - **No endpoint that costs money is served without a login method.** The ask endpoint is
   only mounted when the app is given a way to identify the user; the tenant and user come
   from that identity, never from the request body.

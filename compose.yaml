@@ -64,6 +64,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # The fictional example candidate (see examples/).
       CANDIDATE_NAME: Sam Example
+      # Where to ask for access without a link, on the login page (fictional here).
+      CONTACT_URL: https://example.test/sam-example
       # Local runs use plain HTTP, so the login cookie cannot be HTTPS-only here.
       SECURE_COOKIE: "false"
       # Dev mode: open the app already signed in as this fictional person, no login link.

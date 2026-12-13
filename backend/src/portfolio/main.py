@@ -88,6 +88,7 @@ def create_app(
         log_out=LogOut(login_sessions),
         audiences=audiences,
         candidate=assistant.candidate_name,
+        contact_url=str(assistant.contact_url) if assistant.contact_url else None,
         secure_cookie=assistant.secure_cookie,
         dev_log_in=dev_log_in,
     )

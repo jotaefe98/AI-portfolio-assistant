@@ -1,5 +1,5 @@
 import { Problem, defaultMessage } from '../../domain/problems'
-import type { Me } from '../../domain/session'
+import type { Me, Welcome } from '../../domain/session'
 import type { AuthPort } from '../../ports/auth'
 
 export interface FakeAuth extends AuthPort {
@@ -18,7 +18,14 @@ export function createFakeAuth({
   validTokens = ['good-token'],
   signedIn = false,
   devLogin = false,
-}: { person?: Me; validTokens?: string[]; signedIn?: boolean; devLogin?: boolean } = {}): FakeAuth {
+  contactUrl = 'https://example.test/sam-rivera',
+}: {
+  person?: Me
+  validTokens?: string[]
+  signedIn?: boolean
+  devLogin?: boolean
+  contactUrl?: string | null
+} = {}): FakeAuth {
   const valid = new Set(validTokens)
   let current: Me | null = signedIn ? person : null
   const redeemed: string[] = []
@@ -36,6 +43,9 @@ export function createFakeAuth({
     },
     async logOut() {
       current = null
+    },
+    async welcome(): Promise<Welcome> {
+      return { candidate: person.candidate, contactUrl }
     },
   }
   if (devLogin) {

@@ -55,6 +55,19 @@ const PATHS = {
       <path d="M12 7.5v5.5M12 16.5h.01" />
     </>
   ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
+  linkedin: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
+      <path d="M8 10.5V16M8 7.9v.01M11.5 16v-5.5M11.5 13.2c0-1.7 1-2.7 2.3-2.7s2.2.9 2.2 2.7V16" />
+    </>
+  ),
+  external: <path d="M14 5h5v5M19 5l-8 8M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V8.5A1.5 1.5 0 0 1 6.5 7h4" />,
   logout: <path d="M14 4.5h4A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5h-4M10 16l-4-4 4-4M6 12h9" />,
 } satisfies Record<string, ReactNode>
 

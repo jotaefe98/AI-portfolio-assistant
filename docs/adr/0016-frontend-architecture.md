@@ -1,7 +1,7 @@
 # 0016. Frontend architecture: ports and adapters in React, mobile first
 
 - **Status:** Proposed
-- **Version:** 1.13
+- **Version:** 1.14
 - **Date:** 2026-12-12
 
 ## Context
@@ -38,9 +38,13 @@ the same idea on the frontend means one mental model for the whole system.
 - **The assistant is called Jotabot.** With no profile pictures anywhere, the name (and a
   small wordmark) is its identity in the header, in the menu and in the browser tab.
 - **Screens:**
-  - **Login:** where the link lands. "Signing you in", then a new chat. A used or expired link
-    says to ask Juan for a new one; visiting without a link says the assistant is
-    invitation-only.
+  - **Login:** where the link lands. "Signing you in", then a new chat. Without a link (or
+    after logging out) it says access is private and to open the personal link you were
+    sent; an expired link says links last a week. Both offer "Contact Juan on LinkedIn".
+    The candidate's name and that link come from the API (`CONTACT_URL`), so the public
+    setup shows the fictional candidate. The look is quiet and corporate: one card over
+    three soft brand-coloured lights drifting slowly on a faint grid, still with reduced
+    motion; the splash and fatal errors share it.
   - **Chat** (also the start screen; there is no separate home page):
     - A new chat shows a welcome card with the person's name, then "What
       would you like to know?" and suggested questions (a curated list for now).

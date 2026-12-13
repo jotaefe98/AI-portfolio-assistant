@@ -203,3 +203,41 @@
 @utility animate-synthwave-sparkle {
   animation: synthwave-sparkle 0.8s ease-in-out 0.45s both;
 }
+
+/* The welcome backdrop: three soft lights drifting slowly behind the login card, as on a
+   large company's sign-in page. Slow enough to feel calm; off with reduced motion. */
+@keyframes aurora-a {
+  0% { transform: translate3d(-12%, -8%, 0) scale(1); }
+  100% { transform: translate3d(10%, 6%, 0) scale(1.15); }
+}
+
+@keyframes aurora-b {
+  0% { transform: translate3d(10%, 8%, 0) scale(1.1); }
+  100% { transform: translate3d(-8%, -10%, 0) scale(0.95); }
+}
+
+@keyframes aurora-c {
+  0% { transform: translate3d(0, 10%, 0) scale(0.9); }
+  100% { transform: translate3d(6%, -6%, 0) scale(1.1); }
+}
+
+@utility animate-aurora-a {
+  animation: aurora-a 28s ease-in-out infinite alternate;
+}
+
+@utility animate-aurora-b {
+  animation: aurora-b 34s ease-in-out infinite alternate;
+}
+
+@utility animate-aurora-c {
+  animation: aurora-c 40s ease-in-out infinite alternate;
+}
+
+@utility bg-fine-grid {
+  /* A faint grid that fades out towards the edges. */
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 30%, transparent 75%);
+}
