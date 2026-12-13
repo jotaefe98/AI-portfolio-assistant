@@ -6,6 +6,7 @@ tokens and cannot be mistyped into another valid ID.
 """
 
 import json
+import math
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -92,6 +93,36 @@ def _normalise(text: str) -> str:
     return re.sub(r"\s+", " ", _MARKDOWN_MARKS.sub("", text)).strip().lower()
 
 
+# A model sometimes adds or changes a word at the edge of an otherwise exact quote ("he
+# owned..." for "and owned..."). Up to this many words may be dropped from each end, and
+# what is left must still be most of the quote: it is kept only if it matches exactly.
+MAX_EDGE_WORDS_DROPPED = 2
+MIN_KEPT_SHARE = 0.75
+MIN_KEPT_WORDS = 4
+
+
+def exact_part(quote: str, source: str) -> str | None:
+    """The quote, or its largest part that appears word for word in the source after at most
+    a couple of stray words are dropped from its ends. None if no such part is most of it.
+    Only words that are in the source are ever kept."""
+    haystack = _normalise(source)
+    if _normalise(quote) in haystack:
+        return quote.strip()
+    words = quote.split()
+    shortest = max(MIN_KEPT_WORDS, math.ceil(len(words) * MIN_KEPT_SHARE))
+    options = [
+        (start, end)
+        for start in range(MAX_EDGE_WORDS_DROPPED + 1)
+        for end in range(MAX_EDGE_WORDS_DROPPED + 1)
+        if (start or end) and len(words) - start - end >= shortest
+    ]
+    for start, end in sorted(options, key=lambda option: option[0] + option[1]):
+        part = " ".join(words[start : len(words) - end])
+        if _normalise(part) in haystack:
+            return part
+    return None
+
+
 def parse_answer(
     raw: str, sources: Sequence[RetrievedChunk], private_notes: Sequence[str] = ()
 ) -> Answer:
@@ -142,11 +173,12 @@ def parse_answer(
         if not isinstance(quote, str) or not quote.strip():
             raise InvalidAnswer(f"the citation of source {number} has no quote")
         chunk = sources[number - 1]
-        if _normalise(quote) not in _normalise(chunk.content):
+        exact = exact_part(quote, chunk.content)
+        if exact is None:
             raise InvalidAnswer(
                 f"the quote for source {number} is not an exact quote from it: {quote!r}"
             )
-        citations.append(Citation(chunk=chunk, quote=quote.strip()))
+        citations.append(Citation(chunk=chunk, quote=exact))
 
     if conversational:
         answered = True  # shown as a normal reply, not as "not in the documents"

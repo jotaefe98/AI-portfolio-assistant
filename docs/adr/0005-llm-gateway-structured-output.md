@@ -1,7 +1,7 @@
 # 0005. Gemini via LiteLLM, schema-enforced and citation-grounded answers
 
 - **Status:** Proposed
-- **Version:** 1.5
+- **Version:** 1.6
 - **Date:** 2026-12-12
 
 ## Context
@@ -18,7 +18,11 @@ invent facts about a career, and the frontend needs predictable output to render
   server maps back to the chunk. Short numbers cost fewer tokens than chunk IDs and cannot be
   mistyped into another valid ID.
 - **Server-side checks:** a citation must name a retrieved source and quote it word for word
-  (case, spacing and Markdown bold or code marks ignored); an answer that claims something (`answered: true`) must cite at
+  (case, spacing and Markdown bold or code marks ignored). A model sometimes adds or changes
+  a word at the edge of an otherwise exact quote ("he owned…" for "and owned…"): up to two
+  words may be dropped from each end, and the rest is kept only if it matches exactly and is
+  at least three quarters of the quote (and 4 words). Only that exact part is stored and
+  shown, so a quote never contains a word the source does not; an answer that claims something (`answered: true`) must cite at
   least one source; `answered: false` means "the sources do not say", with no citations;
   every link in an answer must appear in a retrieved source, so the model can share a
   project's link but never invent one. The chat renders those links as clickable.

@@ -142,6 +142,8 @@ def repair_messages(
         ChatMessage(
             "user",
             f"That answer was rejected: {problem}. Reply again with valid JSON that follows "
-            "every rule. Quote sources word for word.",
+            "every rule. Copy each quote character for character from its source, adding, "
+            "dropping or changing no word, not even a first word like 'he'. If unsure, quote a "
+            "different, shorter sentence.",
         ),
     )

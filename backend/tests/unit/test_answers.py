@@ -3,7 +3,13 @@ from uuid import uuid4
 
 import pytest
 
-from portfolio.domain.answers import Confidence, InvalidAnswer, cannot_answer, parse_answer
+from portfolio.domain.answers import (
+    Confidence,
+    InvalidAnswer,
+    cannot_answer,
+    exact_part,
+    parse_answer,
+)
 from portfolio.domain.prompting import (
     Audience,
     Turn,
@@ -52,6 +58,35 @@ def test_quotes_are_matched_ignoring_markdown_bold_and_code_marks() -> None:
         citations=[{"source": 1, "quote": "Cost is deterministic: tokens times a price."}],
     )
     assert parse_answer(raw, [source]).citations[0].chunk == source
+
+
+_ARDESSA = (
+    "He built the Salesforce integration end to end, and owned the HubSpot Marketplace "
+    "submission and the Salesforce AppExchange security review."
+)
+
+
+def test_a_stray_word_at_the_edge_of_a_quote_is_dropped_and_the_exact_part_kept() -> None:
+    changed = "he owned the HubSpot Marketplace launch and the Salesforce AppExchange review."
+    assert exact_part(changed, _ARDESSA) is None  # "launch": a changed word in the middle
+    quote = "he owned the HubSpot Marketplace submission and the Salesforce AppExchange security"
+    assert exact_part(quote, _ARDESSA) == (
+        "owned the HubSpot Marketplace submission and the Salesforce AppExchange security"
+    )
+    source = RetrievedChunk(uuid4(), uuid4(), "Ardessa", "ardessa.md", _ARDESSA)
+    raw = _raw(
+        answer="He owned the marketplace submissions.",
+        citations=[{"source": 1, "quote": "he owned the HubSpot Marketplace submission and"}],
+    )
+    assert parse_answer(raw, [source]).citations[0].quote == (
+        "owned the HubSpot Marketplace submission and"
+    )
+
+
+def test_a_quote_is_refused_when_too_little_of_it_is_exact() -> None:
+    assert exact_part("he owned the HubSpot", _ARDESSA) is None  # 3 of 4 words left
+    assert exact_part("Juan led the HubSpot Marketplace submission", _ARDESSA) is None
+    assert exact_part("owned the HubSpot launch and the review", _ARDESSA) is None
 
 
 def test_quotes_are_matched_ignoring_case_and_spacing() -> None:
@@ -186,6 +221,7 @@ def test_a_repair_shows_the_rejected_output_and_the_reason() -> None:
     repaired = repair_messages(messages, "bad output", "not valid JSON")
     assert repaired[-2].content == "bad output"
     assert "not valid JSON" in repaired[-1].content
+    assert "character for character" in repaired[-1].content
 
 
 def test_the_fallback_cites_nothing() -> None:
