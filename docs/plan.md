@@ -1,7 +1,7 @@
 # Build plan
 
-- **Version:** 1.16
-- **Date:** 2026-12-12
+- **Version:** 1.17
+- **Date:** 2026-12-14
 
 The high-level, step-by-step route from an empty repo to a live assistant. Each step is
 small enough to plan in detail on its own, and ends in something that can be verified.
@@ -100,7 +100,7 @@ What the hiring team actually sees.
 - **Topics:** Frontend architecture, LLM gateway (answer schema), Security.
 - **Done when:** an allowlisted user can log in and hold a cited conversation locally.
 
-### 11. Cloud infrastructure and continuous deploy — `todo`
+### 11. Cloud infrastructure and continuous deploy — `in progress`
 Repeatable deploys, everything as code.
 - Terraform for the services in *Infrastructure*; remote state; federated CI credentials.
 - On merge to `main`: build, tag by SHA, push, migrate, deploy straight to production (no staging).
@@ -136,3 +136,4 @@ an admin web page · proving portability by deploying to a second cloud.
 - **1.14** (2026-12-12): step 10 in progress; frontend architecture and design decided.
 - **1.15** (2026-12-12): step 10 done.
 - **1.16** (2026-12-12): step 10 scope reworded: no home page; a new chat is the start screen and a menu drawer holds past chats.
+- **1.17** (2026-12-14): step 11 in progress.

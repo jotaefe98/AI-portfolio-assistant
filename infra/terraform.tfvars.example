@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (gitignored) and fill in. All values here are fictional.
+project_id        = "example-project-123"
+region            = "europe-west1"
+github_repository = "example-owner/example-repo"
+domain            = "assistant.example.test"
+candidate_name    = "Sam Example"
+contact_url       = "https://example.test/sam-example"
+
+# Set by the deploy workflow on every run; locally, the images currently live.
+api_image = "europe-west1-docker.pkg.dev/example-project-123/portfolio/api:0000000"
+web_image = "europe-west1-docker.pkg.dev/example-project-123/portfolio/web:0000000"
