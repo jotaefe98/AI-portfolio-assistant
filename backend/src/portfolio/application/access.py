@@ -3,8 +3,9 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from types import MappingProxyType
 
-from portfolio.application.ports import AccessAdmin, LoginSessions
+from portfolio.application.ports import AccessAdmin, Analytics, LoginSessions, NoAnalytics
 from portfolio.domain.access import (
     LOGIN_LINK_LIFETIME,
     SESSION_LIFETIME,
@@ -12,6 +13,7 @@ from portfolio.domain.access import (
     hash_token,
     new_token,
 )
+from portfolio.domain.analytics import LOGGED_IN, ProductEvent
 from portfolio.domain.tenancy import Asker
 
 Now = Callable[[], datetime]
@@ -56,9 +58,12 @@ class IssueLoginLink:
 
 
 class LogIn:
-    def __init__(self, sessions: LoginSessions, now: Now = utc_now) -> None:
+    def __init__(
+        self, sessions: LoginSessions, now: Now = utc_now, analytics: Analytics | None = None
+    ) -> None:
         self._sessions = sessions
         self._now = now
+        self._analytics = analytics or NoAnalytics()
 
     async def execute(self, link_token: str, current_session: str | None = None) -> LoggedIn:
         """Signs in with a login link. `current_session` is the device's own session token,
@@ -74,6 +79,15 @@ class LogIn:
         )
         if redeemed is None:
             raise InvalidLogin
+        asker = redeemed.asker
+        self._analytics.capture(
+            ProductEvent(
+                LOGGED_IN,
+                asker.user_id,
+                asker.scope.tenant_id,
+                MappingProxyType({"new_device": redeemed.new_session}),
+            )
+        )
         return LoggedIn(
             asker=redeemed.asker,
             session_token=session_token if redeemed.new_session else None,

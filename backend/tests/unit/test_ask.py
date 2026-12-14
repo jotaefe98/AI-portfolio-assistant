@@ -17,6 +17,7 @@ from portfolio.domain.prompting import Audience
 from portfolio.domain.retrieval import RetrievedChunk
 from portfolio.domain.tenancy import Asker, TenantScope, UserNotInTenant
 from tests.fakes import (
+    FakeAnalytics,
     FakeAudienceDirectory,
     FakeChatHistory,
     FakeChatSessions,
@@ -80,7 +81,14 @@ class Harness:
         self.usage_log = FakeUsageLog()
         self.sessions = FakeChatSessions()
         self.history = FakeChatHistory()
-        gateway = ModelGateway(chat or self.chat, FakeEmbeddingProvider(), PRICES, self.usage_log)
+        self.analytics = FakeAnalytics()
+        gateway = ModelGateway(
+            chat or self.chat,
+            FakeEmbeddingProvider(),
+            PRICES,
+            self.usage_log,
+            analytics=self.analytics,
+        )
         retrieve = RetrieveChunks(gateway, FakeChunkSearch([CHUNK], [CHUNK]))
         audiences = FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE})
         self.ask = AskQuestion(
@@ -91,6 +99,7 @@ class Harness:
             self.sessions,
             self.history,
             CheckLimits(usage or FakeUsageCounter(), LIMITS),
+            analytics=self.analytics,
         )
 
 
@@ -182,3 +191,36 @@ async def test_a_reached_limit_refuses_the_question_before_any_model_call() -> N
     assert reached.value.limit is Limit.GLOBAL_DAILY_SPEND
     assert harness.usage_log.rows == [] and harness.chat.requests == []
     assert harness.history.turns == {}
+
+
+async def test_a_first_question_sends_chat_started_question_asked_and_its_model_calls() -> None:
+    harness = Harness(GOOD)
+    result = await harness.ask.execute(ASKER, "How fast is the API?")
+
+    names = harness.analytics.names()
+    assert names.count("chat started") == 1
+    assert names.count("question asked") == 1
+    assert names.count("model called") == len(harness.usage_log.rows)
+    asked = next(e for e in harness.analytics.events if e.name == "question asked")
+    assert (asked.user_id, asked.tenant_id) == (ASKER.user_id, ASKER.scope.tenant_id)
+    assert asked.properties["chat_id"] == str(result.session_id)
+    assert asked.properties["answered"] is True
+
+
+async def test_events_never_carry_the_question_or_the_answer() -> None:
+    harness = Harness(GOOD)
+    result = await harness.ask.execute(ASKER, "How fast is the API?")
+
+    sent = repr([e.properties for e in harness.analytics.events])
+    assert "How fast is the API?" not in sent
+    assert result.answer.text not in sent
+
+
+async def test_a_follow_up_does_not_start_a_new_chat() -> None:
+    harness = Harness(GOOD, GOOD)
+    first = await harness.ask.execute(ASKER, "How fast is the API?")
+    await harness.ask.execute(ASKER, "And the database?", session_id=first.session_id)
+
+    assert harness.analytics.names().count("chat started") == 1
+    last = [e for e in harness.analytics.events if e.name == "question asked"][-1]
+    assert last.properties["follow_up"] is True
