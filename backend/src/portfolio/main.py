@@ -5,6 +5,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from portfolio.adapters.inbound.http.app import Access, build_http_app
+from portfolio.adapters.outbound.analytics.posthog_analytics import PostHogAnalytics
 from portfolio.adapters.outbound.db.access_admin import PostgresAccessAdmin
 from portfolio.adapters.outbound.db.audience_directory import PostgresAudienceDirectory
 from portfolio.adapters.outbound.db.chat_history import PostgresChatHistory
@@ -28,8 +29,10 @@ from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import CheckLimits, ShowUsage
 from portfolio.application.model_gateway import ModelGateway
+from portfolio.application.ports import Analytics, NoAnalytics
 from portfolio.application.retrieve import RetrieveChunks
 from portfolio.config import (
+    AnalyticsSettings,
     AssistantSettings,
     DevLoginSettings,
     LimitSettings,
@@ -44,9 +47,16 @@ def create_app(
     models: ModelSettings,
     limits: LimitSettings,
     dev: DevLoginSettings | None = None,
+    telemetry: AnalyticsSettings | None = None,
 ) -> FastAPI:
     engine = create_async_engine(str(settings.database_url), pool_pre_ping=True)
     engines = [engine]
+    posthog = (
+        PostHogAnalytics(telemetry.api_key, telemetry.host)
+        if telemetry is not None and telemetry.api_key
+        else None
+    )
+    analytics: Analytics = posthog or NoAnalytics()
     gateway = ModelGateway(
         chat=LiteLLMChatProvider(models.chat_model, models.model_timeout_seconds),
         embeddings=LiteLLMEmbeddingProvider(
@@ -55,6 +65,7 @@ def create_app(
         prices=PRICE_TABLE,
         usage_log=PostgresUsageLog(engine),
         timeout_seconds=models.model_timeout_seconds,
+        analytics=analytics,
     )
     login_sessions = PostgresLoginSessions(engine)
     audiences = PostgresAudienceDirectory(engine)
@@ -68,9 +79,10 @@ def create_app(
         sessions=sessions,
         history=history,
         limits=CheckLimits(PostgresUsageCounter(engine), limits.to_limits()),
+        analytics=analytics,
     )
     show_usage = ShowUsage(PostgresUsageCounter(engine), limits.to_limits())
-    log_in = LogIn(login_sessions)
+    log_in = LogIn(login_sessions, analytics=analytics)
     dev_log_in = None
     if dev is not None and dev.enabled and dev.dev_admin_database_url and dev.dev_login_email:
         # Local development only (see DevLoginSettings): an owner connection to issue links.
@@ -82,6 +94,8 @@ def create_app(
     async def dispose_engines() -> None:
         for each in engines:
             await each.dispose()
+        if posthog is not None:
+            posthog.close()  # send what is still queued
 
     access = Access(
         log_in=log_in,

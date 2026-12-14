@@ -16,7 +16,13 @@ from portfolio.domain.model_usage import (
     PriceTable,
     UnknownModelPrice,
 )
-from tests.fakes import FakeChatProvider, FakeClock, FakeEmbeddingProvider, FakeUsageLog
+from tests.fakes import (
+    FakeAnalytics,
+    FakeChatProvider,
+    FakeClock,
+    FakeEmbeddingProvider,
+    FakeUsageLog,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -134,3 +140,18 @@ async def test_calls_for_shared_content_have_no_tenant() -> None:
         CallContext(tenant_id=None), ("career",), EmbeddingPurpose.DOCUMENT
     )
     assert usage_log.rows[0].context.tenant_id is None
+
+
+async def test_every_call_is_also_sent_to_analytics_with_its_cost_and_tenant() -> None:
+    analytics = FakeAnalytics()
+    gateway = ModelGateway(
+        FakeChatProvider(), FakeEmbeddingProvider(), PRICES, FakeUsageLog(), analytics=analytics
+    )
+    await gateway.chat(CONTEXT, REQUEST)
+
+    [event] = analytics.events
+    assert event.name == "model called"
+    assert (event.user_id, event.tenant_id) == (CONTEXT.user_id, CONTEXT.tenant_id)
+    assert event.properties["cost_usd"] == 0.00055
+    assert event.properties["operation"] == "chat"
+    assert "Hello" not in repr(event.properties)  # metadata only, never the prompt

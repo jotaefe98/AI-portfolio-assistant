@@ -22,7 +22,7 @@ merge to `main` deploys through `.github/workflows/deploy.yml`.
    `gemini-api-key`. All database URLs use `postgresql+asyncpg://…?ssl=require`.
 5. **GitHub variables** (repository settings, not secrets): `GCP_PROJECT_ID`,
    `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOYER_SA`, `GCP_PLANNER_SA`
-   (the last three are Terraform outputs), `APP_DOMAIN`, `CANDIDATE_NAME`, `CONTACT_URL`.
+   (the last three are Terraform outputs), `APP_DOMAIN`, `CANDIDATE_NAME`, `CONTACT_URL`, `POSTHOG_API_KEY` (optional).
 
 ## Custom domain
 

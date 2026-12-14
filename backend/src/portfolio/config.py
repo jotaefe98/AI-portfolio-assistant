@@ -127,3 +127,13 @@ class LimitSettings(BaseSettings):
             global_daily_usd=self.global_daily_usd,
             global_monthly_usd=self.global_monthly_usd,
         )
+
+
+class AnalyticsSettings(BaseSettings):
+    """Product analytics (PostHog). Without a key, analytics is off and nothing is sent."""
+
+    model_config = SettingsConfigDict(frozen=True, env_prefix="POSTHOG_")
+
+    api_key: str | None = None
+    # The EU instance, so events stay in the EU (GDPR).
+    host: str = "https://eu.i.posthog.com"

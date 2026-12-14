@@ -5,7 +5,15 @@ import logging
 import time
 from decimal import Decimal
 
-from portfolio.application.ports import ChatProvider, Clock, EmbeddingProvider, UsageLog
+from portfolio.application.ports import (
+    Analytics,
+    ChatProvider,
+    Clock,
+    EmbeddingProvider,
+    NoAnalytics,
+    UsageLog,
+)
+from portfolio.domain.analytics import model_called
 from portfolio.domain.model_usage import (
     CallContext,
     ChatCompletion,
@@ -33,6 +41,7 @@ class ModelGateway:
         usage_log: UsageLog,
         clock: Clock = time.monotonic,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        analytics: Analytics | None = None,
     ) -> None:
         # Fail at startup, not at the first call, if a configured model has no price.
         prices.price_of(chat.model)
@@ -43,6 +52,7 @@ class ModelGateway:
         self._usage_log = usage_log
         self._clock = clock
         self._timeout = timeout_seconds
+        self._analytics = analytics or NoAnalytics()
 
     async def chat(self, context: CallContext, request: ChatRequest) -> ChatCompletion:
         model = self._chat.model
@@ -132,3 +142,4 @@ class ModelGateway:
                 "usage_log_write_failed",
                 extra={"model": usage.model, "cost_usd": str(usage.cost_usd)},
             )
+        self._analytics.capture(model_called(usage))

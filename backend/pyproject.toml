@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.168.0",
     "litellm>=1.113.3",
     "pgvector>=0.5.1",
+    "posthog>=6",
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",

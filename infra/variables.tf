@@ -58,3 +58,9 @@ variable "max_instances" {
   type        = number
   default     = 2
 }
+
+variable "posthog_api_key" {
+  description = "PostHog project key (write-only, not a secret). Empty: analytics off."
+  type        = string
+  default     = ""
+}

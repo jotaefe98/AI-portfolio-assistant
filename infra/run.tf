@@ -36,6 +36,13 @@ resource "google_cloud_run_v2_service" "api" {
           value = env.value
         }
       }
+      dynamic "env" {
+        for_each = var.posthog_api_key != "" ? [var.posthog_api_key] : []
+        content {
+          name  = "POSTHOG_API_KEY"
+          value = env.value
+        }
+      }
       env {
         name  = "APP_BASE_URL"
         value = local.app_url

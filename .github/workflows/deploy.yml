@@ -31,6 +31,7 @@ env:
   TF_VAR_domain: ${{ vars.APP_DOMAIN }}
   TF_VAR_candidate_name: ${{ vars.CANDIDATE_NAME }}
   TF_VAR_contact_url: ${{ vars.CONTACT_URL }}
+  TF_VAR_posthog_api_key: ${{ vars.POSTHOG_API_KEY }}
 
 jobs:
   plan:

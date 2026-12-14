@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from portfolio.domain.analytics import ProductEvent
 from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.documents import Document
 from portfolio.domain.ingestion import Chunk, SourceDocument
@@ -247,3 +248,17 @@ class UsageCounter(Protocol):
         in the last minute and today, the user's and the tenant's spend today, and the
         global spend today and this month (every tenant and the admin CLI)."""
         ...
+
+
+class Analytics(Protocol):
+    """Product analytics. Fire and forget: returns at once and never raises, so analytics
+    can never slow down or break a request."""
+
+    def capture(self, event: ProductEvent) -> None: ...
+
+
+class NoAnalytics:
+    """Analytics switched off (no key configured, tests, the admin CLI)."""
+
+    def capture(self, event: ProductEvent) -> None:
+        pass

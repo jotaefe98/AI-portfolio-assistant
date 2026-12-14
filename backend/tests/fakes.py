@@ -7,6 +7,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 from portfolio.application.ports import Redeemed
+from portfolio.domain.analytics import ProductEvent
 from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.ingestion import Chunk, SourceDocument
 from portfolio.domain.limits import UsageSoFar, Windows
@@ -289,3 +290,16 @@ class FakeUsageCounter:
             global_spend_today=self.global_spend,
             global_spend_this_month=self.global_spend,
         )
+
+
+class FakeAnalytics:
+    """Keeps every event, to check what would be sent."""
+
+    def __init__(self) -> None:
+        self.events: list[ProductEvent] = []
+
+    def capture(self, event: ProductEvent) -> None:
+        self.events.append(event)
+
+    def names(self) -> list[str]:
+        return [event.name for event in self.events]

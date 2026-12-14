@@ -2,12 +2,20 @@
 
 import logging
 from dataclasses import dataclass
+from types import MappingProxyType
 from uuid import UUID
 
 from portfolio.application.limits import CheckLimits
 from portfolio.application.model_gateway import ModelGateway
-from portfolio.application.ports import AudienceDirectory, ChatHistory, ChatSessionRepository
+from portfolio.application.ports import (
+    Analytics,
+    AudienceDirectory,
+    ChatHistory,
+    ChatSessionRepository,
+    NoAnalytics,
+)
 from portfolio.application.retrieve import RetrieveChunks
+from portfolio.domain.analytics import CHAT_STARTED, QUESTION_ASKED, ProductEvent
 from portfolio.domain.answers import (
     ANSWER_SCHEMA,
     Answer,
@@ -49,6 +57,7 @@ class AskQuestion:
         sessions: ChatSessionRepository,
         history: ChatHistory,
         limits: CheckLimits,
+        analytics: Analytics | None = None,
     ) -> None:
         self._candidate = candidate
         self._gateway = gateway
@@ -57,6 +66,7 @@ class AskQuestion:
         self._sessions = sessions
         self._history = history
         self._limits = limits
+        self._analytics = analytics or NoAnalytics()
 
     async def execute(
         self, asker: Asker, question: str, session_id: UUID | None = None
@@ -96,6 +106,27 @@ class AskQuestion:
         await self._history.append_exchange(
             scope, session.id, question, _record_of(answer), answer.text
         )
+        if session_id is None:
+            self._analytics.capture(
+                ProductEvent(CHAT_STARTED, asker.user_id, scope.tenant_id, _chat(session.id))
+            )
+        self._analytics.capture(
+            ProductEvent(
+                QUESTION_ASKED,
+                asker.user_id,
+                scope.tenant_id,
+                MappingProxyType(
+                    {
+                        "chat_id": str(session.id),
+                        "answered": answer.answered,
+                        "confidence": str(answer.confidence),
+                        "citations": len(answer.citations),
+                        "sources_found": len(sources),
+                        "follow_up": session_id is not None,
+                    }
+                ),
+            )
+        )
         return AskResult(session_id=session.id, answer=answer)
 
     async def _grounded_answer(
@@ -118,6 +149,10 @@ class AskQuestion:
             except InvalidAnswer as again:
                 log.warning("answer_rejected", extra={"problem": str(again), "attempt": 2})
                 return cannot_answer(FALLBACK)
+
+
+def _chat(chat_id: UUID) -> MappingProxyType[str, str | None]:
+    return MappingProxyType({"chat_id": str(chat_id)})
 
 
 def _request(messages: tuple[ChatMessage, ...]) -> ChatRequest:
