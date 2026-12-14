@@ -102,7 +102,7 @@ export function SourceSidebar() {
       aria-label="Source"
       inert={!openSource}
       className={cx(
-        'sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-ink-900 transition-[width] duration-300 ease-out md:block',
+        'sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-ink-900 transition-[width] duration-300 ease-out xl:block',
         openSource ? 'w-[26rem] border-l border-line/70' : 'w-0',
       )}
     >
@@ -133,10 +133,10 @@ export function SourceDrawer() {
     // Never open on wide screens: there the panel shows it, and a dialog would lock the page.
     <Dialog.Root open={openSource !== null && !wide} onOpenChange={(open) => !open && closeSource()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="animate-fade-in fixed inset-0 z-40 bg-ink-950/50 backdrop-blur-md md:hidden" />
+        <Dialog.Overlay className="animate-fade-in fixed inset-0 z-40 bg-ink-950/50 backdrop-blur-md xl:hidden" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="animate-drawer-in-right fixed inset-y-0 right-0 z-50 w-[min(24rem,90vw)] overflow-y-auto bg-ink-900 px-5 pt-safe pb-safe ring-1 ring-line/70 outline-none md:hidden"
+          className="animate-drawer-in-right fixed inset-y-0 right-0 z-50 w-[min(24rem,90vw)] overflow-y-auto bg-ink-900 px-5 pt-safe pb-safe ring-1 ring-line/70 outline-none xl:hidden"
         >
           <Dialog.Title className="sr-only">Source</Dialog.Title>
           {openSource && (

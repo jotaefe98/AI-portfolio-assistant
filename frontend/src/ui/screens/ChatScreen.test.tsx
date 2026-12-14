@@ -27,6 +27,11 @@ const PAST_CHAT: Chat = {
   ],
 }
 
+// The source panel sits beside the chat only on wide screens (a drawer elsewhere).
+function wideScreen() {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+}
+
 describe('chatting', () => {
   it('starts on a new chat: asks a suggested question and shows the cited answer', async () => {
     const assistant = createFakeAssistant()
@@ -39,6 +44,7 @@ describe('chatting', () => {
   })
 
   it('opens a source in a panel: its section, with the quote highlighted in it', async () => {
+    wideScreen()
     renderRoutes(routes, '/')
     await typeAndSend('How fast is it?')
     fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Results' }))
@@ -64,6 +70,7 @@ describe('chatting', () => {
   })
 
   it('shows a section cited twice once, and links the other sections of the same document', async () => {
+    wideScreen()
     const source = (chunkId: string, section: string) => ({
       chunkId,
       documentTitle: 'Ardessa',
@@ -88,6 +95,7 @@ describe('chatting', () => {
   })
 
   it('shows just the quote for answers saved before sections were kept', async () => {
+    wideScreen()
     const old = { ...FAKE_ANSWER.sources[0], kind: '', section: '', context: '' }
     renderRoutes(routes, '/', fakePorts({ assistant: createFakeAssistant({ answer: { ...FAKE_ANSWER, sources: [old] } }) }))
     await typeAndSend('How fast is it?')

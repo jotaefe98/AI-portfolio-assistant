@@ -11,7 +11,7 @@ import { SIDEBAR_KEY, ShellContext, storedSidebarOpen, type OpenSource, type She
 /**
  * The frame around every signed-in screen. Larger screens get a sidebar beside the
  * content (open by default, closable, remembered); phones get the same menu as a drawer.
- * Sources open the same way on the right: a panel beside the chat, or a drawer on phones.
+ * Sources open on the right: a panel beside the chat on wide screens, a drawer elsewhere.
  */
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
