@@ -21,6 +21,7 @@ def _base(scope: TenantScope) -> Select[tuple[object, ...]]:
             document_chunks.c.document_id,
             documents.c.title,
             documents.c.source,
+            documents.c.kind,
             document_chunks.c.content,
         )
         .join(documents, documents.c.id == document_chunks.c.document_id)
@@ -78,6 +79,7 @@ class PostgresChunkSearch:
                 document_title=row.title,
                 source=row.source,
                 content=row.content,
+                document_kind=row.kind,
             )
             for row in rows
         ]

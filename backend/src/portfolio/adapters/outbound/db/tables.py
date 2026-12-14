@@ -187,7 +187,8 @@ login_tokens = Table(
     ),
     Column("token_hash", Text, nullable=False, unique=True),
     Column("expires_at", DateTime(timezone=True), nullable=False),
-    Column("used_at", DateTime(timezone=True)),
+    Column("used_at", DateTime(timezone=True)),  # last time it signed a device in
+    Column("uses", Integer, nullable=False, server_default="0"),  # devices it signed in
     _created_at(),
     Index("login_tokens_user_id_idx", "user_id"),
 )

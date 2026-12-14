@@ -1,6 +1,7 @@
 """Composition root: the only place that knows every concrete adapter."""
 
 from fastapi import FastAPI
+from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from portfolio.adapters.inbound.http.app import Access, build_http_app
@@ -88,6 +89,7 @@ def create_app(
         log_out=LogOut(login_sessions),
         audiences=audiences,
         candidate=assistant.candidate_name,
+        contact_url=str(assistant.contact_url) if assistant.contact_url else None,
         secure_cookie=assistant.secure_cookie,
         dev_log_in=dev_log_in,
     )
@@ -101,4 +103,6 @@ def create_app(
         open_chat=OpenChat(sessions, history),
         delete_chat=DeleteChat(sessions),
         show_usage=show_usage,
+        # Database unreachable (refused, dropped or timed out): 503, not a crash.
+        unavailable_errors=(OperationalError, InterfaceError, OSError, TimeoutError),
     )

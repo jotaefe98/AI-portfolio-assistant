@@ -11,10 +11,8 @@ class PostgresTenantDirectory:
     def __init__(self, owner_engine: AsyncEngine) -> None:
         self._engine = owner_engine
 
-    async def create(self, name: str, context_note: str) -> TenantScope:
-        statement = (
-            insert(tenants).values(name=name, context_note=context_note).returning(tenants.c.id)
-        )
+    async def create(self, name: str) -> TenantScope:
+        statement = insert(tenants).values(name=name).returning(tenants.c.id)
         async with self._engine.begin() as connection:
             return TenantScope(tenant_id=(await connection.execute(statement)).scalar_one())
 

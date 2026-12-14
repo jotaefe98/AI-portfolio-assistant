@@ -2,6 +2,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useRef, useState } from 'react'
 import { NavLink } from 'react-router'
 import type { ChatSummary } from '../../domain/conversation'
+import { ConfirmDialog } from '../design/ConfirmDialog'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
 
@@ -15,10 +16,11 @@ interface ChatRowProps {
  * One past chat in the menu. Hovering highlights it and shows a "…" button (always shown
  * on touch screens, which cannot hover); its menu offers Delete. A mouse opens the menu on
  * press, as menus do; a finger only on a tap, so touching it while scrolling the list does
- * not open it (the browser sends no click once the finger moves).
+ * not open it (the browser sends no click once the finger moves). Delete asks first.
  */
 export function ChatRow({ chat, onOpen, onDelete }: ChatRowProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const touched = useRef(false)
   return (
     <li className="group relative">
@@ -70,7 +72,7 @@ export function ChatRow({ chat, onOpen, onDelete }: ChatRowProps) {
             className="z-50 min-w-44 rounded-2xl bg-ink-850 p-1.5 shadow-2xl ring-1 shadow-black/40 ring-line"
           >
             <DropdownMenu.Item
-              onSelect={() => onDelete(chat.id)}
+              onSelect={() => setConfirming(true)}
               className={cx(
                 'flex cursor-pointer items-center justify-between gap-8 rounded-xl px-3 py-2 text-[0.95rem] text-danger',
                 'outline-none data-[highlighted]:bg-danger/10',
@@ -82,6 +84,15 @@ export function ChatRow({ chat, onOpen, onDelete }: ChatRowProps) {
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Delete chat?"
+        confirmLabel="Delete"
+        onConfirm={() => onDelete(chat.id)}
+      >
+        This chat will be deleted. This can’t be undone.
+      </ConfirmDialog>
     </li>
   )
 }

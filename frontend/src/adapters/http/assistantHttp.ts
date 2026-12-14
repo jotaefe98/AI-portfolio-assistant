@@ -8,6 +8,10 @@ const citation = z.object({
   document_title: z.string(),
   source: z.string(),
   quote: z.string(),
+  // Absent from older servers' answers.
+  kind: z.string().default(''),
+  section: z.string().default(''),
+  context: z.string().default(''),
 })
 const confidence = z.enum(['low', 'medium', 'high'])
 
@@ -42,7 +46,15 @@ const usageResponse = z.object({
 const chatResponse = z.object({ id: z.string(), title: z.string(), messages: z.array(message) })
 
 function toSource(c: z.infer<typeof citation>): Source {
-  return { chunkId: c.chunk_id, documentTitle: c.document_title, source: c.source, quote: c.quote }
+  return {
+    chunkId: c.chunk_id,
+    documentTitle: c.document_title,
+    source: c.source,
+    quote: c.quote,
+    kind: c.kind,
+    section: c.section,
+    context: c.context,
+  }
 }
 
 function toMessage(m: z.infer<typeof message>): Message {

@@ -1,5 +1,6 @@
 """Inbound adapter: the HTTP API."""
 
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from portfolio.application.access import (
@@ -25,12 +27,15 @@ from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import ShowUsage
 from portfolio.application.ports import AudienceDirectory
 from portfolio.domain.access import SESSION_LIFETIME, InvalidLogin
-from portfolio.domain.chat import CitedSource, MessageRecord, SessionNotFound
+from portfolio.domain.chat import CitedSource, MessageRecord, SessionNotFound, cite
 from portfolio.domain.limits import LimitReached
 from portfolio.domain.model_usage import ModelCallFailed
 from portfolio.domain.tenancy import Asker, UserNotInTenant
 
 SESSION_COOKIE = "portfolio_session"
+
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +48,8 @@ class Access:
     audiences: AudienceDirectory
     # Whose career the assistant presents (CANDIDATE_NAME).
     candidate: str
+    # Where to ask for access without a link (CONTACT_URL), shown on the login page.
+    contact_url: str | None = None
     # Send the cookie over HTTPS only. Off only for local development over plain HTTP.
     secure_cookie: bool = True
     # Local development only: sign in without a link. Without it, the route does not exist.
@@ -63,9 +70,15 @@ class LoginRequest(BaseModel):
     token: str = Field(min_length=1, max_length=200)
 
 
+class WelcomeResponse(BaseModel):
+    # What the login page shows before anyone signs in: whose portfolio this is, and where
+    # to ask for access. Public by design; nothing about any tenant or person.
+    candidate: str
+    contact_url: str | None
+
+
 class MeResponse(BaseModel):
     name: str
-    company: str
     # Whose career the assistant presents, so the app can name them.
     candidate: str
 
@@ -81,6 +94,11 @@ class CitationResponse(BaseModel):
     document_title: str
     source: str
     quote: str
+    # The document's kind, the section the quote comes from, and that section's text.
+    # Empty for answers saved before they were kept.
+    kind: str = ""
+    section: str = ""
+    context: str = ""
 
 
 class UsageResponse(BaseModel):
@@ -120,6 +138,9 @@ def _citation(source: CitedSource) -> CitationResponse:
         document_title=source.document_title,
         source=source.source,
         quote=source.quote,
+        kind=source.kind,
+        section=source.section,
+        context=source.context,
     )
 
 
@@ -155,7 +176,12 @@ def build_http_app(
     open_chat: OpenChat | None = None,
     delete_chat: DeleteChat | None = None,
     show_usage: ShowUsage | None = None,
+    unavailable_errors: tuple[type[Exception], ...] = (),
 ) -> FastAPI:
+    """`unavailable_errors` are the errors that mean a dependency (the database) cannot be
+    reached; the composition root names them, so this adapter imports no driver. They are
+    answered 503, which the app shows as "not reachable, try again", not as a crash."""
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
@@ -170,6 +196,16 @@ def build_http_app(
         # The login cookie must travel with the frontend's requests.
         allow_credentials=True,
     )
+
+    async def unavailable(_: Request, error: Exception) -> JSONResponse:
+        _log.warning("dependency unreachable: %s", type(error).__name__)
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Jotabot is not reachable right now. Please try again shortly."},
+        )
+
+    for error_type in unavailable_errors:
+        app.add_exception_handler(error_type, unavailable)
 
     @app.get("/health")
     async def live() -> LiveResponse:
@@ -268,24 +304,30 @@ def _add_access_routes(app: FastAPI, access: Access) -> CurrentAsker:
         audience = await access.audiences.get(asker.scope, asker.user_id)
         if audience is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in.")
-        # Name and company only: the context notes never leave the server.
-        return MeResponse(
-            name=audience.person, company=audience.company, candidate=access.candidate
-        )
+        # The name only: the context note never leaves the server.
+        return MeResponse(name=audience.person, candidate=access.candidate)
+
+    @app.get("/api/welcome")
+    async def welcome() -> WelcomeResponse:
+        """Whose portfolio this is and where to ask for access, for the login page."""
+        return WelcomeResponse(candidate=access.candidate, contact_url=access.contact_url)
 
     @app.post("/api/login", responses={401: {}})
-    async def log_in(body: LoginRequest, response: Response) -> MeResponse:
-        """Exchanges a one-time login link token for a login session cookie."""
+    async def log_in(body: LoginRequest, request: Request, response: Response) -> MeResponse:
+        """Exchanges a login link token for a login session cookie. A device already signed in
+        as the link's person keeps its session."""
         try:
-            logged_in = await access.log_in.execute(body.token)
+            logged_in = await access.log_in.execute(body.token, request.cookies.get(SESSION_COOKIE))
         except InvalidLogin:
             raise HTTPException(
                 status.HTTP_401_UNAUTHORIZED,
-                "This login link is not valid. It may have been used or have expired.",
+                "This login link is not valid. It may have expired.",
             ) from None
         return await start_session(logged_in, response)
 
     async def start_session(logged_in: LoggedIn, response: Response) -> MeResponse:
+        if logged_in.session_token is None:  # already signed in on this device: keep it
+            return await me_of(logged_in.asker)
         response.set_cookie(
             SESSION_COOKIE,
             logged_in.session_token,
@@ -354,13 +396,5 @@ def _add_ask_route(app: FastAPI, ask: AskQuestion, current_asker: CurrentAsker) 
             answered=answer.answered,
             answer=answer.text,
             confidence=answer.confidence.value,
-            citations=[
-                CitationResponse(
-                    chunk_id=c.chunk.id,
-                    document_title=c.chunk.document_title,
-                    source=c.chunk.source,
-                    quote=c.quote,
-                )
-                for c in answer.citations
-            ],
+            citations=[_citation(cite(c.chunk, c.quote)) for c in answer.citations],
         )

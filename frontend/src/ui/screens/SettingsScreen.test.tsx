@@ -8,7 +8,7 @@ describe('Settings', () => {
     renderRoutes(routes, '/settings')
     const account = await screen.findByRole('region', { name: 'Account' })
     expect(await within(account).findByText('Alex')).toBeInTheDocument()
-    expect(within(account).getByText('Example Co')).toBeInTheDocument()
+    expect(within(account).queryByText('Company')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View the repository on GitHub' })).toHaveAttribute(
       'href',
       'https://github.com/jotaefe98/AI-portfolio-assistant',

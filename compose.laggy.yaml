@@ -1,0 +1,22 @@
+# Laggy mode: the API reaches Postgres through Toxiproxy, which adds cloud-like delay.
+# Use scripts/laggy.sh rather than this file directly (it picks a preset).
+services:
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./db/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      # Toxiproxy's own API, which the script uses to change the delay.
+      - "8474:8474"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    environment:
+      # Same database, one hop further: through the proxy.
+      DATABASE_URL: postgresql+asyncpg://portfolio_app:app-local@toxiproxy:5432/portfolio
+    depends_on:
+      toxiproxy:
+        condition: service_started

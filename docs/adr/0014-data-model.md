@@ -1,7 +1,7 @@
 # 0014. Core data model
 
 - **Status:** Proposed
-- **Version:** 1.5
+- **Version:** 1.8
 - **Date:** 2026-12-12
 
 ## Context
@@ -11,10 +11,10 @@ and *Telemetry*). They need one place where the entities and their relationships
 ## Decision
 Core entities and relationships:
 
-- **tenants:** one per company or hiring process. Holds the tenant context note (look for *Audience context*) and a status (active, archived).
+- **tenants:** one per company or hiring process. Holds its name and a status (active, archived). Its old `context_note` column is kept but no longer read (look for *Audience context*).
 - **allowed_users:** belongs to one tenant. Holds the email, display name, user context note (look for *Audience context*) and an access expiry.
-- **login_tokens:** one-time login links of a user. Only the token's hash is stored, with
-  an expiry and when it was used (look for *Security*).
+- **login_tokens:** login links of a user. Only the token's hash is stored, with an expiry,
+  how many devices it signed in and when it last did (look for *Security*).
 - **auth_sessions:** login sessions of a user, also stored as a token hash, with an expiry
   and when they ended. Neither table has a tenant: the user's tenant is looked up through
   the user, on every request.
@@ -31,7 +31,9 @@ Core entities and relationships:
 - **chat_messages:** belong to a session, and carry its tenant. The last few are sent with
   each question as conversation history. An assistant message also keeps a snapshot of
   its answer: whether the sources held it, its confidence, and the sources it cited
-  (document title, source name, exact quote), so a reopened chat shows what was shown then.
+  (document title and kind, source name, the section and its text, exact quote), so a
+  reopened chat shows what was shown then. Answers saved before the kind and section were
+  kept have none, and show the quote alone.
   A chat's title is its first question; it is not stored.
 - **llm_usage_logs:** one per model call, linked to the session, user and tenant. Fields as in
   the *Telemetry* ADR. The tenant is empty for calls made for shared content (e.g. embedding

@@ -24,15 +24,27 @@ class RetrieveChunks:
         question: str,
         context: CallContext,
         top_n: int = DEFAULT_TOP_N,
+        follow_up: str | None = None,
     ) -> RetrievalResult:
+        """Hybrid search for the question. With `follow_up` (the question plus the previous
+        exchange), that text is searched too and all the rankings are fused, still with one
+        embedding call."""
         if context.tenant_id != scope.tenant_id:
             raise ValueError("the call context must belong to the scoped tenant")
-        embedding = await self._gateway.embed(context, (question,), EmbeddingPurpose.QUERY)
-        by_meaning, by_keywords = await asyncio.gather(
-            self._search.by_meaning(scope, embedding.vectors[0], CANDIDATES_PER_SEARCH),
-            self._search.by_keywords(scope, question, CANDIDATES_PER_SEARCH),
+        texts = (question,) if follow_up is None else (question, follow_up)
+        embedding = await self._gateway.embed(context, texts, EmbeddingPurpose.QUERY)
+        rankings = await asyncio.gather(
+            *(
+                search
+                for text, vector in zip(texts, embedding.vectors, strict=True)
+                for search in (
+                    self._search.by_meaning(scope, vector, CANDIDATES_PER_SEARCH),
+                    self._search.by_keywords(scope, text, CANDIDATES_PER_SEARCH),
+                )
+            )
         )
-        fused = reciprocal_rank_fusion([by_meaning, by_keywords])
+        by_meaning, by_keywords = rankings[0], rankings[1]
+        fused = reciprocal_rank_fusion(list(rankings))
         return RetrievalResult(
             chunks=tuple(fused[:top_n]),
             by_meaning=tuple(by_meaning),

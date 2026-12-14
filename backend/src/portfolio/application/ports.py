@@ -1,14 +1,15 @@
 """Ports: what the application needs from the outside world. Adapters implement them."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
 from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.documents import Document
 from portfolio.domain.ingestion import Chunk, SourceDocument
+from portfolio.domain.limits import UsageSoFar, Windows
 from portfolio.domain.model_usage import (
     ChatCompletion,
     ChatRequest,
@@ -126,7 +127,7 @@ class DocumentWriter(Protocol):
 class TenantDirectory(Protocol):
     """Creates and finds tenants. Admin CLI only: the API cannot write tenants."""
 
-    async def create(self, name: str, context_note: str) -> TenantScope: ...
+    async def create(self, name: str) -> TenantScope: ...
 
     async def find_by_name(self, name: str) -> TenantScope | None: ...
 
@@ -164,26 +165,48 @@ class ChatHistory(Protocol):
         """Stores a message; an assistant message also keeps its answer's sources."""
         ...
 
+    async def append_exchange(
+        self, scope: TenantScope, session_id: UUID, question: str, answer: AnswerRecord, text: str
+    ) -> None:
+        """Stores a question and its answer together (one transaction, so one trip to the
+        database instead of two, and never a question saved without its answer)."""
+        ...
+
     async def all(self, scope: TenantScope, session_id: UUID) -> list[MessageRecord]:
         """Every message of the session, oldest first."""
         ...
 
 
 class AudienceDirectory(Protocol):
-    """Who is asking: company and person, with their private context notes."""
+    """Who is asking: the person's name and private context note."""
 
     async def get(self, scope: TenantScope, user_id: UUID) -> Audience | None:
         """None if the user does not exist in the scoped tenant."""
         ...
 
 
+@dataclass(frozen=True, slots=True)
+class Redeemed:
+    """Who a login link signed in, and whether a new session was opened for it (False when
+    the device was already signed in as that person)."""
+
+    asker: Asker
+    new_session: bool
+
+
 class LoginSessions(Protocol):
     """Login links and sessions, by token hash. These run before the tenant is known."""
 
     async def redeem(
-        self, link_hash: str, session_hash: str, session_expires_at: datetime
-    ) -> Asker | None:
-        """Spends a login link once and opens a session. None for any invalid link."""
+        self,
+        link_hash: str,
+        session_hash: str,
+        session_expires_at: datetime,
+        current_session_hash: str | None = None,
+    ) -> Redeemed | None:
+        """Opens a session with a valid login link (and counts the use), or, when the current
+        session already belongs to the link's person, keeps that one. None for any invalid
+        link."""
         ...
 
     async def resolve(self, session_hash: str) -> Asker | None:
@@ -207,8 +230,6 @@ class AccessAdmin(Protocol):
 
     async def find_user(self, email: str) -> UUID | None: ...
 
-    async def set_tenant_note(self, scope: TenantScope, note: str) -> None: ...
-
     async def set_user_note(self, user_id: UUID, note: str) -> None: ...
 
     async def archive_tenant(self, scope: TenantScope) -> None:
@@ -221,16 +242,8 @@ class AccessAdmin(Protocol):
 class UsageCounter(Protocol):
     """Counts what has been used, for rate limits and spend caps."""
 
-    async def questions_since(self, scope: TenantScope, user_id: UUID, since: datetime) -> int:
-        """Questions the user asked since then."""
-        ...
-
-    async def spend_since(
-        self, scope: TenantScope, since: datetime, user_id: UUID | None = None
-    ) -> Decimal:
-        """USD spent on model calls since then, for the tenant, or for one of its users."""
-        ...
-
-    async def global_spend_since(self, since: datetime) -> Decimal:
-        """USD spent since then across every tenant and the admin CLI."""
+    async def usage(self, scope: TenantScope, user_id: UUID, windows: Windows) -> UsageSoFar:
+        """Everything the limits need, read in one go (one round trip): the user's questions
+        in the last minute and today, the user's and the tenant's spend today, and the
+        global spend today and this month (every tenant and the admin CLI)."""
         ...

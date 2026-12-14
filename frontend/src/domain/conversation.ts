@@ -4,6 +4,12 @@ export interface Source {
   documentTitle: string
   source: string
   quote: string
+  /** The document's kind (career, project, job_ad, company); empty in older answers. */
+  kind: string
+  /** The section the quote comes from, as a heading path ("Results > Distance"). */
+  section: string
+  /** That section's text, which holds the quote. Empty in older answers. */
+  context: string
 }
 
 export type Confidence = 'low' | 'medium' | 'high'

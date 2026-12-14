@@ -30,14 +30,25 @@ function Ring({ part }: { part: number }) {
   )
 }
 
-function Row({ label, resets, part }: { label: string; resets: string; part: number }) {
+function Row({
+  label,
+  resets,
+  part,
+  amount = asPercent(part),
+}: {
+  label: string
+  resets: string
+  part: number
+  /** How much is used, as shown: a percentage unless given (such as "1/5"). */
+  amount?: string
+}) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-4 text-sm">
         <span className="truncate text-fg">{label}</span>
         <span className="shrink-0 whitespace-nowrap text-fg-subtle tabular-nums">
           {resets}
-          <span className="ml-3">{asPercent(part)}</span>
+          <span className="ml-3">{amount}</span>
         </span>
       </div>
       <div
@@ -67,15 +78,12 @@ function Details({ usage }: { usage: Usage }) {
         resets={daily}
         part={share(usage.questionsToday, usage.questionsPerDay)}
       />
-      <Row
-        label="Cost today"
-        resets={daily}
-        part={share(usage.spendTodayUsd, usage.dailySpendLimitUsd)}
-      />
+      {/* Cost is left to Settings: questions are what a person counts in. */}
       <Row
         label="Per minute"
         resets="Resets every minute"
         part={share(usage.questionsLastMinute, usage.questionsPerMinute)}
+        amount={`${usage.questionsLastMinute}/${usage.questionsPerMinute}`}
       />
     </div>
   )
@@ -83,7 +91,7 @@ function Details({ usage }: { usage: Usage }) {
 
 /**
  * The person's usage at a glance, beside the send button: a ring for the fullest limit,
- * and on click each limit with when it resets. Settings has the full numbers.
+ * and on click the question limits with when they reset. Settings has the full numbers.
  */
 export function UsageWidget() {
   const view = useUsage()

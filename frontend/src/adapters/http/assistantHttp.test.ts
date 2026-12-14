@@ -19,7 +19,9 @@ describe('the assistant adapter', () => {
         text: 'Fast.',
         answered: true,
         confidence: 'high',
-        sources: [{ chunkId: 'c1', documentTitle: 'Career', source: 'career.md', quote: '180 ms' }],
+        sources: [
+          { chunkId: 'c1', documentTitle: 'Career', source: 'career.md', quote: '180 ms', kind: '', section: '', context: '' },
+        ],
       },
     })
     expect(fetchFn).toHaveBeenCalledWith(

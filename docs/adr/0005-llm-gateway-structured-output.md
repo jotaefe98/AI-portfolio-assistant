@@ -1,7 +1,7 @@
 # 0005. Gemini via LiteLLM, schema-enforced and citation-grounded answers
 
 - **Status:** Proposed
-- **Version:** 1.6
+- **Version:** 1.7
 - **Date:** 2026-12-12
 
 ## Context
@@ -31,6 +31,12 @@ invent facts about a career, and the frontend needs predictable output to render
   citation, and it is capped at 600 characters so it cannot carry an uncited answer. It is
   shown as a normal reply, not as "not in the documents". The prompt asks every reply,
   including these, to end with a call to action: a follow-up question worth asking next.
+- **Language and tone:** replies are in the language of the question, with the facts
+  translated; quotes stay word for word in the source's language. Because the sources are
+  in English, a rule in the system message alone was not enough: a one-line reminder is
+  also appended to the latest question when it is sent (not stored). Replies open with the
+  answer, not the candidate's full name, avoid inflated words ("extensive", "proven") the
+  sources do not use, and "tell me more" must add something new or say there is nothing.
 - **On a failed check:** one repair attempt (the model sees its output and the reason), then a
   safe fallback that says no reliable answer was found. An unchecked answer is never returned.
   Rejections are logged with their reason.

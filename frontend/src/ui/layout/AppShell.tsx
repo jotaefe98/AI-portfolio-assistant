@@ -1,29 +1,27 @@
 import { useMemo, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
+import { SourceDrawer, SourceSidebar } from '../chat/SourcePanel'
 import { cx } from '../design/cx'
 import { Icon } from '../design/Icon'
 import { HomeWordmark } from './HomeWordmark'
 import { MenuContent } from './MenuContent'
 import { MenuDrawer } from './MenuDrawer'
-import { ShellContext, type Shell } from './shell'
-
-const SIDEBAR_KEY = 'jotabot.sidebar'
-
-function storedSidebarOpen(): boolean {
-  try {
-    return localStorage.getItem(SIDEBAR_KEY) !== 'closed'
-  } catch {
-    return true
-  }
-}
+import { SIDEBAR_KEY, ShellContext, storedSidebarOpen, type OpenSource, type Shell } from './shell'
 
 /**
  * The frame around every signed-in screen. Larger screens get a sidebar beside the
  * content (open by default, closable, remembered); phones get the same menu as a drawer.
+ * Sources open the same way on the right: a panel beside the chat, or a drawer on phones.
  */
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(storedSidebarOpen)
+  // A source belongs to the screen it was opened from: on any other it is closed. A new
+  // chat keeps its screen key when it gets its address, so the source stays open then.
+  const location = useLocation()
+  const screen = (location.state as { screenKey?: string } | null)?.screenKey ?? location.key
+  const [opened, setOpened] = useState<{ source: OpenSource; at: string } | null>(null)
+  const openSource = opened?.at === screen ? opened.source : null
 
   const shell = useMemo<Shell>(
     () => ({
@@ -39,8 +37,11 @@ export function AppShell() {
           }
           return !open
         }),
+      openSource,
+      showSource: (source) => setOpened({ source, at: screen }),
+      closeSource: () => setOpened(null),
     }),
-    [menuOpen, sidebarOpen],
+    [menuOpen, sidebarOpen, openSource, screen],
   )
 
   return (
@@ -72,8 +73,10 @@ export function AppShell() {
         <div className="min-w-0 flex-1">
           <Outlet />
         </div>
+        <SourceSidebar />
       </div>
       <MenuDrawer />
+      <SourceDrawer />
     </ShellContext>
   )
 }

@@ -6,7 +6,7 @@ import { createQueryClient } from './queryClient'
 describe('the query client', () => {
   it('signs the person out when any request finds the session has ended', async () => {
     const client = createQueryClient({ retry: false })
-    client.setQueryData(SESSION_KEY, { name: 'Alex', company: 'Example Co' })
+    client.setQueryData(SESSION_KEY, { name: 'Alex', candidate: 'Sam Rivera' })
     await client
       .fetchQuery({
         queryKey: ['anything'],
@@ -18,10 +18,10 @@ describe('the query client', () => {
 
   it('keeps the session for other problems', async () => {
     const client = createQueryClient({ retry: false })
-    client.setQueryData(SESSION_KEY, { name: 'Alex', company: 'Example Co' })
+    client.setQueryData(SESSION_KEY, { name: 'Alex', candidate: 'Sam Rivera' })
     await client
       .fetchQuery({ queryKey: ['x'], queryFn: () => Promise.reject(new Problem('unavailable', 'down')) })
       .catch(() => undefined)
-    expect(client.getQueryData(SESSION_KEY)).toEqual({ name: 'Alex', company: 'Example Co' })
+    expect(client.getQueryData(SESSION_KEY)).toEqual({ name: 'Alex', candidate: 'Sam Rivera' })
   })
 })

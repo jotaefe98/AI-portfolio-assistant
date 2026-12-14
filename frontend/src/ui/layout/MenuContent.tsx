@@ -93,7 +93,6 @@ export function MenuContent({ label, onNavigate }: MenuContentProps) {
           </span>
           <span aria-hidden className="min-w-0 flex-1">
             <span className="block truncate font-medium">{me?.name ?? '…'}</span>
-            <span className="block truncate text-xs text-fg-subtle">{me?.company ?? ''}</span>
           </span>
           <Icon name="settings" className="size-5 shrink-0 text-fg-subtle" />
         </NavLink>

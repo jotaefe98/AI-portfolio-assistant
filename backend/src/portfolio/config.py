@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, PostgresDsn, field_validator
+from pydantic import AfterValidator, Field, HttpUrl, PostgresDsn, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from portfolio.domain.limits import Limits
@@ -68,6 +68,9 @@ class AssistantSettings(BaseSettings):
 
     # Whose career the assistant presents.
     candidate_name: str = Field(min_length=1)
+    # Where someone without a login link can ask the candidate for access (a public profile
+    # such as LinkedIn). Shown on the login page; without it, the page names no contact.
+    contact_url: HttpUrl | None = None
     # Send the login cookie over HTTPS only. Set to false only for local plain-HTTP runs.
     secure_cookie: bool = True
 

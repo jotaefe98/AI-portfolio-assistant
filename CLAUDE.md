@@ -1,6 +1,6 @@
 # AI-portfolio-assistant
 
-- **Version:** 1.2
+- **Version:** 1.3
 
 An AI assistant that knows Juan Canales's career and projects. It walks a hiring team
 through that career and explains the stack and the technical decisions behind the
@@ -9,9 +9,10 @@ assistant itself. The system is its own exhibit: the way it is built is part of 
 ## Why it exists
 
 It is Juan's portfolio for **any company** he applies to. He allowlists each person
-himself. Each company is a **tenant** with its own job ad and context note, and each
-person has a note saying who they are and why they are asking, so answers are tailored
-to that company and that person (look for *Audience context*). Which companies are
+himself. Each company is a **tenant**, which keeps its data apart. Each person has a note,
+written by Juan, saying who they are and why they are asking, so answers are tailored to
+that person; the assistant knows only their name and that note, never the company (look
+for *Audience context*). Which companies are
 tenants is private: see `CLAUDE.local.md`.
 
 The skills it should show: backend services and APIs, cloud containers that move between

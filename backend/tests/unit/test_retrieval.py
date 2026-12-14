@@ -70,6 +70,25 @@ async def test_retrieval_fuses_both_searches_and_keeps_the_top_n() -> None:
     assert search.scopes == [SCOPE, SCOPE]
 
 
+class _TopicSearch(FakeChunkSearch):
+    """Finds A for the bare question and B for the text with the previous exchange."""
+
+    async def by_keywords(self, scope: TenantScope, query: str, limit: int) -> list[RetrievedChunk]:
+        self.scopes.append(scope)
+        return [B] if "previous" in query else [A]
+
+
+async def test_a_follow_up_is_searched_alone_and_with_context_in_one_embedding_call() -> None:
+    search = _TopicSearch(by_meaning=[], by_keywords=[])
+    usage_log = FakeUsageLog()
+    result = await _retrieve(search, usage_log).execute(
+        SCOPE, "stack of velada", CallContext(SCOPE.tenant_id), follow_up="previous\nstack"
+    )
+    assert {item.chunk for item in result.chunks} == {A, B}
+    assert result.chunks[0].chunk == A  # the question's own match first
+    assert len(search.scopes) == 4 and len(usage_log.rows) == 1
+
+
 async def test_the_question_embedding_is_metered_for_the_asker() -> None:
     usage_log = FakeUsageLog()
     user_id = uuid4()

@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { RouterProvider, createMemoryRouter, type RouteObject } from 'react-router'
@@ -19,10 +19,15 @@ function freshQueryClient() {
 }
 
 /** Renders routes at a path, with the given ports (fakes by default) and a fresh cache. */
-export function renderRoutes(routes: RouteObject[], path = '/', ports: Ports = fakePorts()) {
+export function renderRoutes(
+  routes: RouteObject[],
+  path = '/',
+  ports: Ports = fakePorts(),
+  { queryClient = freshQueryClient() }: { queryClient?: QueryClient } = {},
+) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
-    <QueryClientProvider client={freshQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <PortsContext value={ports}>
         <RouterProvider router={router} />
       </PortsContext>

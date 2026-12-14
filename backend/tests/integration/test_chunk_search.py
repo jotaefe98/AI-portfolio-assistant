@@ -81,6 +81,8 @@ async def test_meaning_search_ranks_the_closest_chunk_first(
     texts = _texts(results)
     assert texts[0] == corpus.a_text
     assert corpus.shared_text in texts
+    # Each chunk comes with its document's kind (A's own document is a job ad).
+    assert results[0].document_kind == "job_ad"
 
 
 async def test_meaning_search_never_returns_another_tenants_chunks(

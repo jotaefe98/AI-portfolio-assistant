@@ -151,3 +151,20 @@ def _units(text: str, max_chars: int) -> list[str]:
             if sentence:
                 units.append(sentence)
     return units
+
+
+@dataclass(frozen=True, slots=True)
+class ChunkParts:
+    """A chunk read back: the section it comes from (its heading path, without the document
+    title) and its text, without the prefix that `chunk_document` added."""
+
+    section: str
+    text: str
+
+
+def chunk_parts(content: str) -> ChunkParts:
+    first, _, rest = content.partition("\n\n")
+    if not rest:
+        return ChunkParts(section="", text=content.strip())
+    _title, _, path = first.partition(" > ")
+    return ChunkParts(section=path.strip(), text=rest.strip())

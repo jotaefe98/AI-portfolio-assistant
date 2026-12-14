@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FAKE_ANSWER, createFakeAssistant } from '../../adapters/fake/assistantFake'
 import { routes } from '../../app/routes'
@@ -38,13 +38,62 @@ describe('chatting', () => {
     expect(assistant.asked).toEqual([{ question: SUGGESTED_QUESTIONS[0], chatId: undefined }])
   })
 
-  it('opens a source with its exact quote', async () => {
+  it('opens a source in a panel: its section, with the quote highlighted in it', async () => {
     renderRoutes(routes, '/')
     await typeAndSend('How fast is it?')
+    fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Results' }))
+    // A wide screen: a panel beside the chat, not a dialog over it.
+    const panel = await screen.findByRole('complementary', { name: 'Source' })
+    expect(await within(panel).findByRole('heading', { name: 'Results' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(within(panel).getByText('Route planner')).toBeInTheDocument()
+    expect(within(panel).getByText('Project')).toBeInTheDocument()
+    expect(within(panel).getByText('cut p95 latency to 180 ms').tagName).toBe('MARK')
+    expect(within(panel).queryByText('projects/route-planner.md')).not.toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close source' }))
+    await waitFor(() => expect(within(panel).queryByRole('heading')).not.toBeInTheDocument())
+  })
+
+  it('opens a source as a drawer on phones', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    renderRoutes(routes, '/')
+    await typeAndSend('How fast is it?')
+    fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Results' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Source' })
+    expect(within(drawer).getByRole('heading', { name: 'Results' })).toBeInTheDocument()
+  })
+
+  it('shows a section cited twice once, and links the other sections of the same document', async () => {
+    const source = (chunkId: string, section: string) => ({
+      chunkId,
+      documentTitle: 'Ardessa',
+      source: 'ardessa.md',
+      quote: 'shipped it',
+      kind: 'career',
+      section: `Ardessa > ${section}`,
+      context: 'He shipped it to production.',
+    })
+    const answer = {
+      ...FAKE_ANSWER,
+      sources: [source('a', 'Infrastructure'), source('a', 'Infrastructure'), source('b', 'AI features')],
+    }
+    renderRoutes(routes, '/', fakePorts({ assistant: createFakeAssistant({ answer }) }))
+    await typeAndSend('What did he ship?')
+    expect(await screen.findAllByRole('button', { name: /^Source \d/ })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Source 1: Infrastructure' }))
+    const panel = await screen.findByRole('complementary', { name: 'Source' })
+    const also = await within(panel).findByRole('navigation', { name: 'Also from this document' })
+    fireEvent.click(within(also).getByRole('button', { name: /AI features/ }))
+    expect(await within(panel).findByRole('heading', { name: 'AI features' })).toBeInTheDocument()
+  })
+
+  it('shows just the quote for answers saved before sections were kept', async () => {
+    const old = { ...FAKE_ANSWER.sources[0], kind: '', section: '', context: '' }
+    renderRoutes(routes, '/', fakePorts({ assistant: createFakeAssistant({ answer: { ...FAKE_ANSWER, sources: [old] } }) }))
+    await typeAndSend('How fast is it?')
     fireEvent.click(await screen.findByRole('button', { name: 'Source 1: Route planner' }))
-    const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByText('“cut p95 latency to 180 ms”')).toBeInTheDocument()
-    expect(within(panel).getByText('projects/route-planner.md')).toBeInTheDocument()
+    const panel = await screen.findByRole('complementary', { name: 'Source' })
+    expect(await within(panel).findByText('cut p95 latency to 180 ms')).toBeInTheDocument()
   })
 
   it('continues the same chat with a follow-up', async () => {
@@ -71,13 +120,15 @@ describe('chatting', () => {
     expect(screen.queryByText('Not sent')).not.toBeInTheDocument()
   })
 
-  it("shows a limit's own message and offers no retry", async () => {
+  it("shows a limit's own message, and sends the question again once the limit has passed", async () => {
     const assistant = createFakeAssistant()
     assistant.failNext(new Problem('limit-reached', 'Wait a minute and try again.'))
     renderRoutes(routes, '/chat', fakePorts({ assistant }))
     await typeAndSend('One more?')
     expect(await screen.findByText('Wait a minute and try again.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(FAKE_ANSWER.text)).toBeInTheDocument()
+    expect(screen.queryByText('Not sent')).not.toBeInTheDocument()
   })
 
   it('reopens a past chat from the menu, showing an unanswered reply as such', async () => {
@@ -100,10 +151,27 @@ describe('chatting', () => {
     const options = await screen.findByRole('menu')
     expect(within(options).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Delete'])
     fireEvent.click(within(options).getByRole('menuitem', { name: 'Delete' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete chat?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('What would you like to know?')).toBeInTheDocument()
     expect(await assistant.chats()).toEqual([])
     expect(screen.queryByRole('link', { name: 'Earlier question' })).not.toBeInTheDocument()
   })
+  it('keeps the chat when deleting is cancelled', async () => {
+    const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
+    renderRoutes(routes, '/chat/past-1', fakePorts({ assistant }))
+    expect(await screen.findByText('That is not in my documents.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog')
+    fireEvent.keyDown(within(menu).getByRole('button', { name: 'Options for Earlier question' }), { key: 'Enter' })
+    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Delete' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete chat?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(await assistant.chats()).toHaveLength(1)
+    expect(screen.getByText('That is not in my documents.')).toBeInTheDocument()
+  })
+
 
   it('opens a chat "…" menu with a finger only on a tap, not when the touch scrolls', async () => {
     const assistant = createFakeAssistant({ chats: [PAST_CHAT] })
@@ -149,7 +217,9 @@ describe('chatting', () => {
     const popup = await screen.findByRole('dialog')
     expect(within(popup).getByRole('meter', { name: 'Questions today' })).toHaveAttribute('aria-valuenow', '20')
     expect(within(popup).getByRole('meter', { name: 'Per minute' })).toHaveAttribute('aria-valuenow', '20')
-    expect(within(popup).getAllByText(/Resets in (\d+ h|\d+ min|less than)/)).toHaveLength(2)
+    expect(within(popup).getByText('1/5')).toBeInTheDocument()
+    expect(within(popup).queryByRole('meter', { name: 'Cost today' })).not.toBeInTheDocument()
+    expect(within(popup).getAllByText(/Resets in (\d+ h|\d+ min|less than)/)).toHaveLength(1)
     fireEvent.click(within(popup).getByRole('link', { name: 'See all →' }))
     expect(await screen.findByRole('region', { name: 'Usage and limits' })).toBeInTheDocument()
   })
@@ -194,5 +264,22 @@ describe('the synthwave background', () => {
     expect(screen.queryByTestId('synthwave-backdrop')).not.toBeInTheDocument()
     expect(localStorage.getItem('jotabot.synthwave')).toBe('off')
     vi.restoreAllMocks()
+  })
+})
+
+describe('once an answer arrives', () => {
+  it('shows the question once and stops thinking, even while the usage ring is still loading', async () => {
+    const assistant = createFakeAssistant()
+    let usageCalls = 0
+    const usage = assistant.usage.bind(assistant)
+    // The first load answers; the refresh after the question never does, like a slow network.
+    assistant.usage = (signal) => (usageCalls++ === 0 ? usage(signal) : new Promise(() => {}))
+    renderRoutes(routes, '/', fakePorts({ assistant }))
+    await typeAndSend('What did he build?')
+    expect(await screen.findByText(FAKE_ANSWER.text)).toBeInTheDocument()
+    await waitFor(() => expect(usageCalls).toBeGreaterThan(1))
+    const log = screen.getByRole('log', { name: 'Conversation' })
+    expect(within(log).getAllByText('What did he build?')).toHaveLength(1)
+    expect(screen.queryByRole('status', { name: 'Jotabot is thinking' })).not.toBeInTheDocument()
   })
 })

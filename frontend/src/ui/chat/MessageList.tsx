@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Source } from '../../domain/conversation'
+import { useEffect, useRef } from 'react'
 import type { MessageView } from '../../hooks/useConversation'
 import { ThinkingDots } from '../design/ThinkingDots'
+import { useShell } from '../layout/shell'
 import { AnswerBubble, QuestionBubble } from './Bubbles'
-import { SourcePanel } from './SourcePanel'
 
 interface MessageListProps {
   messages: MessageView[]
@@ -12,12 +11,15 @@ interface MessageListProps {
 
 /** The conversation. New answers are announced to screen readers (role "log"). */
 export function MessageList({ messages, thinking }: MessageListProps) {
-  const [open, setOpen] = useState<{ source: Source; number: number } | null>(null)
+  const shell = useShell()
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
   }, [messages.length, thinking])
+
+  // While an answer is written out it grows: keep its end in view.
+  const keepInView = () => end.current?.scrollIntoView?.({ block: 'end' })
 
   return (
     <div role="log" aria-label="Conversation" className="flex flex-col gap-5">
@@ -28,7 +30,9 @@ export function MessageList({ messages, thinking }: MessageListProps) {
           <AnswerBubble
             key={index}
             answer={message}
-            onOpenSource={(source, number) => setOpen({ source, number })}
+            reveal={message.fresh}
+            onGrow={keepInView}
+            onOpenSource={(open) => shell?.showSource(open)}
           />
         ),
       )}
@@ -38,7 +42,6 @@ export function MessageList({ messages, thinking }: MessageListProps) {
         </div>
       )}
       <div ref={end} />
-      <SourcePanel source={open?.source ?? null} number={open?.number ?? 0} onClose={() => setOpen(null)} />
     </div>
   )
 }

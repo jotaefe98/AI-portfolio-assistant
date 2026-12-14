@@ -1,7 +1,7 @@
 # 0008. Multi-tenancy: one tenant per company, plus a shared corpus
 
 - **Status:** Proposed
-- **Version:** 1.4
+- **Version:** 1.5
 - **Date:** 2026-12-12
 
 ## Context
@@ -14,7 +14,7 @@ value (access control, enterprise security reviews), so the system should show i
 - **A tenant is a company or opportunity** (e.g. one company's hiring process). Users belong to one tenant.
 - **Content has two scopes:**
   - *Shared:* `tenant_id` is NULL (career, projects). Visible to every tenant.
-  - *Tenant-owned:* `tenant_id` set (job ad, company notes, sessions, messages, usage logs).
+  - *Tenant-owned:* `tenant_id` set (job ad, sessions, messages, usage logs).
     Visible only to that tenant.
 - **Read rule:** a user sees shared content plus their own tenant's, nothing else.
 - The tenant is resolved from the authenticated user and passed explicitly into use cases.

@@ -7,12 +7,13 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from portfolio.adapters.inbound.http.app import Access, build_http_app
+from portfolio.adapters.inbound.http.app import SESSION_COOKIE, Access, build_http_app
 from portfolio.application.access import Authenticate, DevLogIn, IssueLoginLink, LogIn, LogOut
 from portfolio.application.chats import DeleteChat, ListChats, OpenChat
 from portfolio.application.health import CheckReadiness
 from portfolio.application.limits import ShowUsage
 from portfolio.domain.access import hash_token
+from portfolio.domain.tenancy import Asker
 from tests.fakes import (
     FakeAudienceDirectory,
     FakeChatProvider,
@@ -40,6 +41,7 @@ def _client(harness: Harness | None, logged_in: bool = True) -> TestClient:
         log_out=LogOut(sessions),
         audiences=FakeAudienceDirectory({(ASKER.scope.tenant_id, ASKER.user_id): AUDIENCE}),
         candidate="Sam Rivera",
+        contact_url="https://example.test/sam",
         secure_cookie=False,  # the test client talks plain HTTP
     )
     app = build_http_app(
@@ -80,6 +82,10 @@ def test_returns_a_cited_answer_and_its_session() -> None:
             "document_title": "Career",
             "source": "career.md",
             "quote": "p95 latency to 180 ms",
+            # The chunk has no section prefix and no kind, so only its text comes back.
+            "kind": "",
+            "section": "",
+            "context": "Sam cut p95 latency to 180 ms.",
         }
     ]
     assert body["session_id"]
@@ -120,20 +126,33 @@ def test_good_answer_fixture_is_valid_json() -> None:
     assert json.loads(GOOD)["answered"] is True
 
 
-def test_a_login_link_sets_an_http_only_session_cookie_and_works_once() -> None:
+def test_a_login_link_sets_an_http_only_session_cookie() -> None:
     client = _client(Harness(GOOD), logged_in=False)
     response = client.post("/api/login", json={"token": LINK})
     assert response.status_code == 200
-    assert response.json() == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
+    assert response.json() == {"name": "Alex", "candidate": "Sam Rivera"}
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
-    assert client.post("/api/login", json={"token": LINK}).status_code == 401
 
 
-def test_me_shows_name_and_company_but_never_the_notes() -> None:
+def test_opening_the_link_again_on_a_signed_in_device_keeps_its_session() -> None:
+    client = _client(Harness(GOOD), logged_in=False)
+    assert client.post("/api/login", json={"token": LINK}).status_code == 200
+    again = client.post("/api/login", json={"token": LINK})
+    assert again.status_code == 200 and "set-cookie" not in again.headers
+    assert client.get("/api/me").status_code == 200
+    assert client.post("/api/login", json={"token": "made-up"}).status_code == 401
+
+
+def test_the_login_page_learns_whose_portfolio_it_is_without_signing_in() -> None:
+    body = _client(Harness(GOOD), logged_in=False).get("/api/welcome").json()
+    assert body == {"candidate": "Sam Rivera", "contact_url": "https://example.test/sam"}
+
+
+def test_me_shows_the_name_but_never_the_note() -> None:
     body = _client(Harness(GOOD)).get("/api/me").json()
-    assert body == {"name": "Alex", "company": "Example Co", "candidate": "Sam Rivera"}
-    assert AUDIENCE.company_note not in str(body)
+    assert body == {"name": "Alex", "candidate": "Sam Rivera"}
+    assert AUDIENCE.person_note not in str(body)
 
 
 def test_logging_out_ends_the_session() -> None:
@@ -275,3 +294,32 @@ def test_usage_needs_a_login_and_shows_the_persons_counts_against_the_limits() -
         "daily_spend_limit_usd",
         "resets_at",
     }
+
+
+class _UnreachableSessions(FakeLoginSessions):
+    async def resolve(self, session_hash: str) -> Asker | None:
+        raise ConnectionRefusedError("database down")
+
+
+def test_an_unreachable_database_is_a_503_not_a_crash() -> None:
+    sessions = _UnreachableSessions()
+    access = Access(
+        log_in=LogIn(sessions),
+        authenticate=Authenticate(sessions),
+        log_out=LogOut(sessions),
+        audiences=FakeAudienceDirectory({}),
+        candidate="Sam Rivera",
+        secure_cookie=False,
+    )
+    app = build_http_app(
+        check_readiness=CheckReadiness([]),
+        cors_allowed_origins=[],
+        on_shutdown=_noop,
+        access=access,
+        unavailable_errors=(OSError,),
+    )
+    client = TestClient(app, raise_server_exceptions=False)
+    client.cookies.set(SESSION_COOKIE, "a-session")
+    response = client.get("/api/me")
+    assert response.status_code == 503
+    assert "not reachable" in response.json()["detail"]

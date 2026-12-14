@@ -6,8 +6,10 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+from portfolio.application.ports import Redeemed
 from portfolio.domain.chat import AnswerRecord, ChatSession, ChatSummary, MessageRecord
 from portfolio.domain.ingestion import Chunk, SourceDocument
+from portfolio.domain.limits import UsageSoFar, Windows
 from portfolio.domain.model_usage import (
     ChatCompletion,
     ChatRequest,
@@ -227,6 +229,12 @@ class FakeChatHistory:
         record = MessageRecord(turn.role, turn.content, datetime.now(UTC), answer)
         self.records.setdefault(session_id, []).append(record)
 
+    async def append_exchange(
+        self, scope: TenantScope, session_id: UUID, question: str, answer: AnswerRecord, text: str
+    ) -> None:
+        await self.append(scope, session_id, Turn("user", question))
+        await self.append(scope, session_id, Turn("assistant", text), answer)
+
 
 class FakeLoginSessions:
     """Login links and sessions by token hash, like the database functions."""
@@ -236,12 +244,19 @@ class FakeLoginSessions:
         self.sessions: dict[str, Asker] = {}
 
     async def redeem(
-        self, link_hash: str, session_hash: str, session_expires_at: datetime
-    ) -> Asker | None:
-        asker = self.links.pop(link_hash, None)
-        if asker is not None:
-            self.sessions[session_hash] = asker
-        return asker
+        self,
+        link_hash: str,
+        session_hash: str,
+        session_expires_at: datetime,
+        current_session_hash: str | None = None,
+    ) -> Redeemed | None:
+        asker = self.links.get(link_hash)
+        if asker is None:
+            return None
+        if current_session_hash and self.sessions.get(current_session_hash) == asker:
+            return Redeemed(asker=asker, new_session=False)
+        self.sessions[session_hash] = asker
+        return Redeemed(asker=asker, new_session=True)
 
     async def resolve(self, session_hash: str) -> Asker | None:
         return self.sessions.get(session_hash)
@@ -265,13 +280,12 @@ class FakeUsageCounter:
         self.tenant_spend = tenant_spend
         self.global_spend = global_spend
 
-    async def questions_since(self, scope: TenantScope, user_id: UUID, since: datetime) -> int:
-        return self.questions
-
-    async def spend_since(
-        self, scope: TenantScope, since: datetime, user_id: UUID | None = None
-    ) -> Decimal:
-        return self.user_spend if user_id else self.tenant_spend
-
-    async def global_spend_since(self, since: datetime) -> Decimal:
-        return self.global_spend
+    async def usage(self, scope: TenantScope, user_id: UUID, windows: Windows) -> UsageSoFar:
+        return UsageSoFar(
+            questions_last_minute=self.questions,
+            questions_today=self.questions,
+            user_spend_today=self.user_spend,
+            tenant_spend_today=self.tenant_spend,
+            global_spend_today=self.global_spend,
+            global_spend_this_month=self.global_spend,
+        )

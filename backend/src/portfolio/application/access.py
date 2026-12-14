@@ -34,7 +34,9 @@ class LoginLink:
 @dataclass(frozen=True, slots=True)
 class LoggedIn:
     asker: Asker
-    session_token: str  # goes in the cookie; never stored
+    # Goes in the cookie; never stored. None when the device was already signed in as this
+    # person: its cookie stays as it is.
+    session_token: str | None
     expires_at: datetime
 
 
@@ -58,15 +60,25 @@ class LogIn:
         self._sessions = sessions
         self._now = now
 
-    async def execute(self, link_token: str) -> LoggedIn:
+    async def execute(self, link_token: str, current_session: str | None = None) -> LoggedIn:
+        """Signs in with a login link. `current_session` is the device's own session token,
+        if any: when it already belongs to the link's person, it is kept rather than a new one
+        opened (people often open the same link again)."""
         session_token = new_token()
         expires_at = self._now() + SESSION_LIFETIME
-        asker = await self._sessions.redeem(
-            hash_token(link_token), hash_token(session_token), expires_at
+        redeemed = await self._sessions.redeem(
+            hash_token(link_token),
+            hash_token(session_token),
+            expires_at,
+            hash_token(current_session) if current_session else None,
         )
-        if asker is None:
+        if redeemed is None:
             raise InvalidLogin
-        return LoggedIn(asker=asker, session_token=session_token, expires_at=expires_at)
+        return LoggedIn(
+            asker=redeemed.asker,
+            session_token=session_token if redeemed.new_session else None,
+            expires_at=expires_at,
+        )
 
 
 class DevLogIn:

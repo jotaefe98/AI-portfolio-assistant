@@ -5,10 +5,17 @@ import { createHttpClient } from './client'
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
 describe('the auth adapter', () => {
-  it('posts the token and returns who signed in', async () => {
-    const fetchFn = vi.fn(async () => json(200, { name: 'Alex', company: 'Example Co', candidate: 'Sam Rivera' }))
+  it('reads whose portfolio it is and the contact link, without a login', async () => {
+    const fetchFn = vi.fn(async () => json(200, { candidate: 'Sam Rivera', contact_url: 'https://example.test/sam' }))
     const auth = createAuthHttp(createHttpClient('http://api.test', fetchFn))
-    await expect(auth.logIn('t0ken')).resolves.toEqual({ name: 'Alex', company: 'Example Co', candidate: 'Sam Rivera' })
+    await expect(auth.welcome()).resolves.toEqual({ candidate: 'Sam Rivera', contactUrl: 'https://example.test/sam' })
+    expect(fetchFn).toHaveBeenCalledWith('http://api.test/api/welcome', expect.objectContaining({ method: 'GET' }))
+  })
+
+  it('posts the token and returns who signed in', async () => {
+    const fetchFn = vi.fn(async () => json(200, { name: 'Alex', candidate: 'Sam Rivera' }))
+    const auth = createAuthHttp(createHttpClient('http://api.test', fetchFn))
+    await expect(auth.logIn('t0ken')).resolves.toEqual({ name: 'Alex', candidate: 'Sam Rivera' })
     expect(fetchFn).toHaveBeenCalledWith(
       'http://api.test/api/login',
       expect.objectContaining({ method: 'POST', body: '{"token":"t0ken"}' }),

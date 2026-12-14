@@ -15,6 +15,8 @@ class RetrievedChunk:
     document_title: str
     source: str
     content: str
+    # The document's kind (career, project, job_ad, company); empty when unknown.
+    document_kind: str = ""
 
 
 @dataclass(frozen=True, slots=True)

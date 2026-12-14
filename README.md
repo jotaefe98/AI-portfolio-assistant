@@ -30,6 +30,7 @@ backend/    API service (Python, FastAPI), hexagonal: domain / application / ada
 frontend/   web app (React, TypeScript, Vite), served by nginx in its container
 infra/      infrastructure as code (Terraform), from the deploy step onwards
 docs/       build plan and architecture decisions
+scripts/    local helpers (laggy mode)
 ```
 
 ## Run it locally
@@ -45,8 +46,8 @@ backend and the database as ok. The API is on
 <http://localhost:8000> (`/health`, `/health/ready`, and `/api/login`, `/api/me`, `/api/ask`,
 `/api/logout`, `/api/chats`, which need a login).
 
-Access is by invitation: add a person to a company (tenant), then create a one-time login
-link and send it to them yourself. The examples are fictional:
+Access is by invitation: add a person to a company (tenant), then create a login link
+(it works on any of their devices for a week) and send it to them yourself. The examples are fictional:
 
 ```bash
 docker compose run --rm admin user add alex@example.test --tenant "Example Co" --name Alex --note "Engineering manager."
@@ -56,7 +57,7 @@ docker compose run --rm admin user add alex@example.test --tenant "Example Co" -
 docker compose run --rm admin login-link alex@example.test
 ```
 
-Other access commands: `tenant note`, `user note`, `tenant archive` (ends access at once).
+Other access commands: `user note`, `tenant archive` (ends access at once).
 
 **Dev mode:** the local setup opens the app already signed in as `alex@example.test` (add
 that person first, as above), so no login link is needed. It is on only in `compose.yaml`;
@@ -76,7 +77,7 @@ Admin CLI (create tenants, ingest documents), from the same image as the API. In
 calls the embedding model, so it needs `GEMINI_API_KEY` in `.env`. The examples are fictional:
 
 ```bash
-docker compose run --rm admin tenant create "Example Co" --note "Fictional company."
+docker compose run --rm admin tenant create "Example Co"
 ```
 
 ```bash
@@ -134,3 +135,22 @@ npm ci && npm run lint && npm run typecheck && npm test
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope): summary`);
 every change reaches `main` through a squash-merged pull request.
+
+### Testing with cloud-like latency
+
+Locally the database answers in well under a millisecond, which hides problems that only
+appear after a deploy. Laggy mode sends the API's database traffic through
+[Toxiproxy](https://github.com/Shopify/toxiproxy), which adds delay to every reply:
+
+```bash
+scripts/laggy.sh on cross-region
+```
+
+Presets: `same-region` (4 ms), `cross-region` (40 ms), `far` (120 ms) and `outage` (the
+database is unreachable). Switch with `scripts/laggy.sh preset far`, and go back to a
+direct database with `scripts/laggy.sh off`. For lag between the browser and the API, use
+the browser's network throttling (Chrome DevTools, Network, "Slow 4G").
+
+An integration test also counts the database round trips one question makes, against a
+budget, so a change that adds queries fails before it is felt as lag
+(`tests/integration/test_round_trips.py`).

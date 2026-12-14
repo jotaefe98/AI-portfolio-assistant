@@ -14,12 +14,16 @@ from portfolio.adapters.outbound.db.chat_session_repository import (
 )
 from portfolio.adapters.outbound.db.tables import llm_usage_logs
 from portfolio.adapters.outbound.db.usage_counter import PostgresUsageCounter
+from portfolio.domain.limits import Windows
 from portfolio.domain.prompting import Turn
 from tests.integration.conftest import TwoTenants
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
 HOUR_AGO = datetime.now(UTC) - timedelta(hours=1)
+# Every window starting an hour ago, so this test's rows count in all of them.
+LAST_HOUR = Windows(minute_ago=HOUR_AGO, start_of_day=HOUR_AGO, start_of_month=HOUR_AGO)
+LATER = datetime.now(UTC) + timedelta(hours=1)
 
 
 async def _spend(engine: AsyncEngine, tenant_id: object, user_id: object, usd: str) -> None:
@@ -51,9 +55,12 @@ async def test_counts_only_the_users_own_questions(
     await history.append(a.scope, session.id, Turn("user", "two"))
 
     counter = PostgresUsageCounter(app_engine)
-    assert await counter.questions_since(a.scope, a.user_id, HOUR_AGO) == 2
-    assert await counter.questions_since(a.scope, uuid4(), HOUR_AGO) == 0
-    assert await counter.questions_since(two_tenants.b.scope, a.user_id, HOUR_AGO) == 0
+    used = await counter.usage(a.scope, a.user_id, LAST_HOUR)
+    assert (used.questions_last_minute, used.questions_today) == (2, 2)
+    assert (await counter.usage(a.scope, uuid4(), LAST_HOUR)).questions_today == 0
+    assert (await counter.usage(two_tenants.b.scope, a.user_id, LAST_HOUR)).questions_today == 0
+    later = Windows(minute_ago=LATER, start_of_day=HOUR_AGO, start_of_month=HOUR_AGO)
+    assert (await counter.usage(a.scope, a.user_id, later)).questions_last_minute == 0
 
 
 async def test_spend_per_user_per_tenant_and_global(
@@ -65,8 +72,11 @@ async def test_spend_per_user_per_tenant_and_global(
     await _spend(owner_engine, b.scope.tenant_id, b.user_id, "0.20")
     await _spend(owner_engine, None, None, "0.01")  # admin CLI, no tenant
 
-    counter = PostgresUsageCounter(app_engine)
-    assert await counter.spend_since(a.scope, HOUR_AGO, a.user_id) == Decimal("0.10")
-    assert await counter.spend_since(a.scope, HOUR_AGO) == Decimal("0.15")
-    assert await counter.global_spend_since(HOUR_AGO) >= Decimal("0.36")
-    assert await counter.spend_since(a.scope, datetime.now(UTC) + timedelta(hours=1)) == 0
+    used = await PostgresUsageCounter(app_engine).usage(a.scope, a.user_id, LAST_HOUR)
+    assert used.user_spend_today == Decimal("0.10")
+    assert used.tenant_spend_today == Decimal("0.15")
+    assert used.global_spend_today >= Decimal("0.36")
+    assert used.global_spend_this_month >= Decimal("0.36")
+    future = Windows(minute_ago=LATER, start_of_day=LATER, start_of_month=LATER)
+    nothing = await PostgresUsageCounter(app_engine).usage(a.scope, a.user_id, future)
+    assert nothing.user_spend_today == nothing.tenant_spend_today == 0

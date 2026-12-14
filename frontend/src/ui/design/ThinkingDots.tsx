@@ -1,11 +1,11 @@
-/** Three dots that pulse while Jotabot works on an answer. */
+/** Three dots that bounce in turn, like someone typing, while Jotabot works. */
 export function ThinkingDots({ label = 'Jotabot is thinking' }: { label?: string }) {
   return (
-    <span role="status" aria-label={label} className="inline-flex items-center gap-1.5 py-1">
-      {[0, 150, 300].map((delay) => (
+    <span role="status" aria-label={label} className="inline-flex h-5 items-center gap-1.5">
+      {[0, 160, 320].map((delay) => (
         <span
           key={delay}
-          className="size-2 animate-pulse rounded-full bg-fg-muted"
+          className="animate-typing-dot size-2 rounded-full bg-fg-muted"
           style={{ animationDelay: `${delay}ms` }}
         />
       ))}

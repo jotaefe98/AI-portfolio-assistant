@@ -1,7 +1,7 @@
 # 0007. Passwordless allowlist auth, rate limits and spend circuit breakers
 
 - **Status:** Proposed
-- **Version:** 2.4
+- **Version:** 2.6
 - **Date:** 2026-12-12
 
 ## Context
@@ -10,20 +10,27 @@ applies to, whom he allowlists himself. Each question costs money. An open endpo
 wallet with no lock on it.
 
 ## Decision
-- **Auth:** passwordless, by one-time login link, and only for people in `allowed_users`.
+- **Auth:** passwordless, by personal login link, and only for people in `allowed_users`.
   **Juan creates each link with the admin CLI and sends it himself.** There is no email
   provider and no "send me a link" form, so there is nothing to enumerate or spam.
-- **Login links:** a random 256-bit token, valid once, for 7 days. The link points to the
-  frontend's login page with the token in the URL fragment, which browsers never send to a
-  server, so it stays out of access logs. The page posts it to the API.
+- **Login links:** a random 256-bit token, valid for 7 days on any number of devices, so a
+  person can open it on a computer first and later on a phone. Each device gets its own
+  session, and the link counts the devices it signed in, so Juan can see how it was used.
+  Opening it again on a device already signed in as that person keeps the session it has.
+  Rate and spend limits apply per person, whatever the number of devices. The link points
+  to the frontend's login page with the token in the URL fragment, which browsers never
+  send to a server, so it stays out of access logs. The page posts it to the API.
 - **Login sessions:** a second random token in a cookie that is HttpOnly (page scripts cannot
   read it), Secure (HTTPS only, off for local plain-HTTP runs) and SameSite=Lax (other sites
   cannot make the browser send it with a POST). Sessions last 30 days and can be ended by
   logging out. **Only SHA-256 hashes of both tokens are stored**, so reading the database is
   not enough to log in.
 - **Access is checked on every request**, not only at login: archiving a tenant or reaching
-  a user's `expires_at` ends their open sessions at once. Every invalid case (unknown, used,
+  a user's `expires_at` ends their open sessions at once. Every invalid case (unknown,
   expired, no access) gets the same answer.
+- **One public read:** `GET /api/welcome` returns only the candidate's name and the contact
+  link (`CONTACT_URL`) for the login page. It reads no database and says nothing about any
+  company or person.
 - **No endpoint that costs money is served without a login method.** The ask endpoint is
   only mounted when the app is given a way to identify the user; the tenant and user come
   from that identity, never from the request body.
@@ -77,6 +84,10 @@ wallet with no lock on it.
   revoked before they expire. A stored session ends at once on logout or archiving, and the
   lookup is one indexed query.
 - **In-memory rate limits.** Simpler, but reset on every restart and differ between copies.
+- **One-time links, or a cap on devices.** Safer if a link is forwarded, but a recruiter
+  who opens it on a computer could not use it again on a phone. The people are few and
+  hand-picked, every link expires in a week, the limits cap any cost, and the use count
+  shows when a link has been opened more than expected.
 
 ## Consequences
 - No email adapter is needed. Juan's own inbox is the delivery channel, which also means
