@@ -1,5 +1,5 @@
 # Rendered at container start by the nginx image (envsubst on *.template files).
-# Only ${API_BASE_URL} and ${DEV_LOGIN} are substituted, see NGINX_ENVSUBST_FILTER in the
+# Only ${API_BASE_URL}, ${API_UPSTREAM} and ${DEV_LOGIN} are substituted, see NGINX_ENVSUBST_FILTER in the
 # Dockerfile. DEV_LOGIN is "true" only in local development (the image defaults it to false).
 # Note: a location with its own add_header drops the server-level ones, so the security
 # headers are repeated in every location.
@@ -14,6 +14,20 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         return 200 "window.__APP_CONFIG__ = { apiBaseUrl: '${API_BASE_URL}', devLogin: '${DEV_LOGIN}' }\n";
+    }
+
+    # Same-origin API: forwards /api/... to the API service, so the login cookie stays
+    # first-party when the frontend and the API have different hostnames (as on Cloud Run).
+    # The resolver makes nginx look the host up per request, so it starts even when the
+    # API is not reachable yet.
+    location /api/ {
+        resolver 8.8.8.8 valid=300s;
+        set $api_upstream ${API_UPSTREAM};
+        rewrite ^/api/(.*)$ /$1 break;
+        proxy_pass $api_upstream;
+        proxy_ssl_server_name on;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     # Hashed build assets never change, so cache them for a long time.
