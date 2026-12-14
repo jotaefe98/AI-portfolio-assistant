@@ -26,6 +26,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      infra: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -36,6 +37,7 @@ jobs:
             shared: &shared
               - '.github/workflows/**'
               - 'compose.yaml'
+              - 'infra/**'
             backend:
               - *shared
               - 'backend/**'
@@ -43,6 +45,9 @@ jobs:
             frontend:
               - *shared
               - 'frontend/**'
+            infra:
+              - 'infra/**'
+              - '.github/workflows/**'
 
   backend:
     name: Backend
@@ -147,6 +152,50 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
+  terraform:
+    name: Terraform plan
+    needs: changes
+    # Fork PRs get no cloud token, so the plan runs only for branches of this repository.
+    if: >-
+      needs.changes.outputs.infra == 'true' &&
+      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_region: ${{ vars.GCP_REGION }}
+      TF_VAR_github_repository: ${{ github.repository }}
+      TF_VAR_domain: ${{ vars.APP_DOMAIN }}
+      TF_VAR_candidate_name: ${{ vars.CANDIDATE_NAME }}
+      TF_VAR_contact_url: ${{ vars.CONTACT_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.4
+          terraform_wrapper: false
+      - name: Format
+        run: terraform fmt -check -recursive
+      # Read-only identity: it can plan, never apply.
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_PLANNER_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.GCP_PROJECT_ID }}-tfstate"
+      - run: terraform validate
+      # Plan against the images live now, so the diff shows only infrastructure changes.
+      - name: Plan
+        run: |
+          live() { gcloud run services describe "$1" --region "${{ vars.GCP_REGION }}" --format='value(spec.template.spec.containers[0].image)'; }
+          export TF_VAR_api_image="$(live portfolio-api)" TF_VAR_web_image="$(live portfolio-web)"
+          terraform plan -input=false -lock=false -no-color
+
   secrets:
     name: Secret scan (full history)
     runs-on: ubuntu-latest
@@ -195,7 +244,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [changes, backend, frontend, images, secrets, pr-title]
+    needs: [changes, backend, frontend, images, terraform, secrets, pr-title]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any check failed or was cancelled (skipped is fine)

@@ -1,0 +1,153 @@
+# Deploys every green commit on main straight to production (look for *CI/CD* in docs/adr).
+#   build images tagged by commit SHA -> push -> run migrations -> terraform apply
+# Rollback: run this workflow by hand with an older SHA; its images are reused, not rebuilt.
+# Auth is federated (no stored keys); the deployer identity only works for runs on main.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA whose images to deploy (rollback). Its images must exist.
+        required: true
+
+permissions:
+  contents: read
+
+# One deploy at a time, in order; a newer one never cancels a running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: 1.15.4
+  TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+  TF_VAR_region: ${{ vars.GCP_REGION }}
+  TF_VAR_github_repository: ${{ github.repository }}
+  TF_VAR_domain: ${{ vars.APP_DOMAIN }}
+  TF_VAR_candidate_name: ${{ vars.CANDIDATE_NAME }}
+  TF_VAR_contact_url: ${{ vars.CONTACT_URL }}
+
+jobs:
+  plan:
+    name: Decide what to deploy
+    # Only after CI passed on a push to main, or when started by hand.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+      build: ${{ steps.pick.outputs.build }}
+      deploy: ${{ steps.pick.outputs.deploy }}
+      registry: ${{ steps.pick.outputs.registry }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.sha }}
+          fetch-depth: 2
+      - id: pick
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "registry=${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/portfolio" >> "$GITHUB_OUTPUT"
+          if [ "$MANUAL" = "true" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"; echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Merges are squashed: one commit each. Docs-only commits change nothing that runs.
+          if git diff --name-only HEAD~1 HEAD | grep -qvE '^docs/|\.md$'; then
+            echo "build=true" >> "$GITHUB_OUTPUT"; echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Docs only: nothing to deploy."
+            echo "build=false" >> "$GITHUB_OUTPUT"; echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Image (${{ matrix.image }})
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        include:
+          - image: api
+            context: backend
+          - image: web
+            context: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: ${{ needs.plan.outputs.registry }}/${{ matrix.image }}:${{ needs.plan.outputs.sha }}
+          cache-from: type=gha,scope=${{ matrix.context }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.context }}
+
+  deploy:
+    name: Migrate and deploy
+    needs: [plan, build]
+    # Runs after a build, or with no build for a rollback.
+    if: >-
+      always() && needs.plan.outputs.deploy == 'true' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_VAR_api_image: ${{ needs.plan.outputs.registry }}/api:${{ needs.plan.outputs.sha }}
+      TF_VAR_web_image: ${{ needs.plan.outputs.registry }}/web:${{ needs.plan.outputs.sha }}
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      # The infrastructure code is always main's; only the images come from the chosen SHA.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Check both images exist
+        run: |
+          gcloud artifacts docker images describe "$TF_VAR_api_image" >/dev/null
+          gcloud artifacts docker images describe "$TF_VAR_web_image" >/dev/null
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.GCP_PROJECT_ID }}-tfstate"
+      # Migrations first, with the new image, before the new API takes traffic.
+      - name: Point the migration job at the new image
+        run: terraform apply -input=false -auto-approve -target=google_cloud_run_v2_job.migrate
+      - name: Run migrations
+        run: gcloud run jobs execute portfolio-migrate --region "${{ vars.GCP_REGION }}" --wait
+      - name: Deploy everything
+        run: terraform apply -input=false -auto-approve
+      - name: Smoke test
+        run: |
+          url="$(terraform output -raw app_url)"
+          curl -sSf --retry 5 --retry-delay 5 --retry-all-errors "$url/" -o /dev/null
+          curl -sSf --retry 5 --retry-delay 5 --retry-all-errors "$(terraform output -raw api_url)/health/ready"
