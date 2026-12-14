@@ -85,9 +85,11 @@ resource "google_project_iam_member" "planner" {
 }
 
 # The state bucket is created by bootstrap.sh, outside Terraform; access to it is managed here.
+# Admin on this one bucket only: Terraform must read the bucket's IAM policy to manage the
+# two bindings below, which object roles do not allow.
 resource "google_storage_bucket_iam_member" "deployer_state" {
   bucket = local.state_bucket
-  role   = "roles/storage.objectAdmin"
+  role   = "roles/storage.admin"
   member = google_service_account.deployer.member
 }
 
